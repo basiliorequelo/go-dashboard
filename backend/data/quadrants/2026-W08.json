@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "week": 8,
+  "year": 2026,
+  "weekStart": "2026-02-16",
+  "weekEndExclusive": "2026-02-23",
+  "timezone": "Europe/Madrid",
+  "source": "ESTIMATED_MEDIAN",
+  "hourlyCost": 11,
+  "shifts": [],
+  "fixedMonthlyStaff": [
+    {
+      "name": "EDELMIRA",
+      "grossMonthlyCost": 750
+    },
+    {
+      "name": "MARÍA JOSÉ",
+      "grossMonthlyCost": 750
+    }
+  ],
+  "weeklyHours": 376.0,
+  "weeklyHourlyCostEUR": 4136.0,
+  "weeklyHoursEstimated": true,
+  "hoursSummary": {
+    "documentedHours": 0,
+    "estimatedHours": 376.0,
+    "totalHoursForCost": 376.0,
+    "variableLaborCostEUR": 4136.0,
+    "hoursByActivity": null,
+    "basis": "median_of_25_documented_ISO_2026_weeks_W01_W27",
+    "referenceWeeks": 25,
+    "includesFixedMonthlyStaff": false
+  },
+  "warnings": [
+    {
+      "type": "ESTIMATED_WEEK",
+      "rider": null,
+      "date": "2026-02-16",
+      "reason": "Sin cuadrante verificable para la semana ISO 2026-W08; se utiliza la mediana de 25 semanas documentadas de enero a junio: 376.0 h, a 11 EUR/h. No se han inventado turnos, actividades ni nombres. El dashboard debe leer weeklyHours si shifts está vacío."
+    }
+  ]
+}

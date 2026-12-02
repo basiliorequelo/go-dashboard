@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "week": 15,
+  "year": 2025,
+  "weekStart": "2025-04-07",
+  "weekEndExclusive": "2025-04-14",
+  "timezone": "Europe/Madrid",
+  "source": "ESTIMATED_MEDIAN",
+  "hourlyCost": 11,
+  "shifts": [],
+  "fixedMonthlyStaff": [
+    {
+      "name": "EDELMIRA",
+      "grossMonthlyCost": 750
+    },
+    {
+      "name": "MARÍA JOSÉ",
+      "grossMonthlyCost": 750
+    }
+  ],
+  "weeklyHours": 351.25,
+  "weeklyHourlyCostEUR": 3863.75,
+  "weeklyHoursEstimated": true,
+  "hoursSummary": {
+    "documentedHours": 0,
+    "estimatedHours": 351.25,
+    "totalHoursForCost": 351.25,
+    "variableLaborCostEUR": 3863.75,
+    "hoursByActivity": null,
+    "basis": "median_of_42_documented_2025_ISO_week_hour_totals",
+    "referenceWeeks": 42,
+    "includesFixedMonthlyStaff": false
+  },
+  "warnings": [
+    {
+      "type": "ESTIMATED_WEEK",
+      "rider": null,
+      "date": "2025-04-07",
+      "reason": "No consta cuadrante verificable en el ZIP de 2025; horas y coste de la semana estimados mediante mediana anual. No hay turnos reales, reparto por actividad ni distribución por rider. GO Direction debe usar weeklyHours/hoursSummary y no sumar únicamente shifts."
+    }
+  ]
+}

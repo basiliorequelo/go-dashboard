@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+backend/data/quadrant-pdfs
+tmp
+**/*.log
+.DS_Store
+frontend/dist
+backend/dist
+**/*.tsbuildinfo

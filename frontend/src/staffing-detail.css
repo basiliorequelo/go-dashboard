@@ -1,0 +1,10 @@
+.staffing-heat i { min-height:58px; flex-direction:column; gap:3px }
+.staffing-heat i strong { font-size:13px; line-height:1 }
+.staffing-heat i small { font-size:9px; color:#354361; line-height:1 }
+.staffing-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px }
+.staffing-summary>div { background:#f7f8fc; border-radius:9px; padding:13px }
+.staffing-summary span,.staffing-summary strong { display:block }
+.staffing-summary span { font-size:9px; color:#77839a }
+.staffing-summary strong { margin-top:6px; font-size:16px }
+.staffing-day-summary { width:100%; color:#77839a; margin-bottom:4px }
+@media(max-width:760px){.staffing-summary{grid-template-columns:1fr 1fr}}

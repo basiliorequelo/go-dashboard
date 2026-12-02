@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "week": 38,
+  "year": 2026,
+  "weekStart": "2026-09-14",
+  "weekEndExclusive": "2026-09-21",
+  "timezone": "Europe/Madrid",
+  "source": "SEMANA 38 CALL.pdf",
+  "hourlyCost": 11,
+  "shifts": [
+    {
+      "riderName": "PACO",
+      "date": "2026-09-14",
+      "start": "13:00",
+      "endDate": "2026-09-14",
+      "end": "16:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderName": "YASMANI",
+      "date": "2026-09-15",
+      "start": "10:00",
+      "endDate": "2026-09-15",
+      "end": "13:30",
+      "activity": "AMAZON"
+    }
+  ],
+  "fixedMonthlyStaff": [
+    {
+      "name": "EDELMIRA",
+      "grossMonthlyCost": 750
+    },
+    {
+      "name": "MARÍA JOSÉ",
+      "grossMonthlyCost": 750
+    }
+  ],
+  "warnings": []
+}

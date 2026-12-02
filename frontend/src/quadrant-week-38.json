@@ -1,0 +1,167 @@
+{
+  "week": 38,
+  "weekStart": "2026-09-14",
+  "weekEndExclusive": "2026-09-21",
+  "source": "SEMANA 38 CALL.pdf",
+  "hourlyCost": 11,
+  "riders": [
+    {
+      "riderId": 1,
+      "name": "PACO",
+      "totalHours": 12.75,
+      "foodHours": 12.75,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 2,
+      "name": "YASMANI",
+      "totalHours": 27.75,
+      "foodHours": 19.25,
+      "amazonHours": 8.5,
+      "callHours": 0
+    },
+    {
+      "riderId": 3,
+      "name": "ANGEL JESUS",
+      "totalHours": 22.25,
+      "foodHours": 22.25,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 4,
+      "name": "JESUS SANCHEZ",
+      "totalHours": 19,
+      "foodHours": 16.5,
+      "amazonHours": 2.5,
+      "callHours": 0
+    },
+    {
+      "riderId": 5,
+      "name": "MIGUEL",
+      "totalHours": 20.75,
+      "foodHours": 2.5,
+      "amazonHours": 0,
+      "callHours": 18.25
+    },
+    {
+      "riderId": 6,
+      "name": "MANUEL MUÑIZ",
+      "totalHours": 11.5,
+      "foodHours": 11.5,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 7,
+      "name": "JUAN",
+      "totalHours": 24.5,
+      "foodHours": 19,
+      "amazonHours": 5.5,
+      "callHours": 0
+    },
+    {
+      "riderId": 8,
+      "name": "MANUEL AYALA",
+      "totalHours": 22,
+      "foodHours": 22,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 9,
+      "name": "ALVARO",
+      "totalHours": 16,
+      "foodHours": 16,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 10,
+      "name": "JUAN ANTONIO",
+      "totalHours": 12,
+      "foodHours": 12,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 11,
+      "name": "DAVID MONTOYA",
+      "totalHours": 21,
+      "foodHours": 21,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 13,
+      "name": "ANTONIO RUIZ",
+      "totalHours": 23,
+      "foodHours": 23,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 14,
+      "name": "DAVID DIAZ",
+      "totalHours": 19.5,
+      "foodHours": 14,
+      "amazonHours": 5.5,
+      "callHours": 0
+    },
+    {
+      "riderId": 15,
+      "name": "MARIO JAEN",
+      "totalHours": 15.25,
+      "foodHours": 15.25,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 16,
+      "name": "PABLO CÁNOVAS",
+      "totalHours": 17,
+      "foodHours": 17,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 17,
+      "name": "MANUEL BAENA",
+      "totalHours": 23.75,
+      "foodHours": 14.5,
+      "amazonHours": 9.25,
+      "callHours": 0
+    },
+    {
+      "riderId": 18,
+      "name": "JESUS JAEN",
+      "totalHours": 14.5,
+      "foodHours": 14.5,
+      "amazonHours": 0,
+      "callHours": 0
+    },
+    {
+      "riderId": 20,
+      "name": "JOSE LUIS",
+      "totalHours": 13.5,
+      "foodHours": 13.5,
+      "amazonHours": 0,
+      "callHours": 0
+    }
+  ],
+  "fixedMonthlyCallCenter": [
+    { "name": "EDELMIRA", "monthlyGrossCost": 750 },
+    { "name": "MARIA JOSE", "monthlyGrossCost": 750 }
+  ],
+  "totals": {
+    "totalHours": 336,
+    "foodHours": 286.5,
+    "amazonHours": 31.25,
+    "callHours": 18.25,
+    "riderCost": 3696,
+    "foodCost": 3151.5,
+    "amazonCost": 343.75,
+    "callCost": 200.75
+  }
+}

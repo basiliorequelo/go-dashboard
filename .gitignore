@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+**/.env
+backend/certs/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+# Los JSON de cuadrantes van en la imagen Railway (Railway respeta .gitignore).
+# Solo se excluyen borradores temporales; los AAAA-WNN.json sí se versionan/despliegan.
+backend/data/quadrants/*.tmp.json
+backend/data/quadrant-pdfs/**/*.pdf
+backend/data/quadrant-pdfs/**/*.xlsx

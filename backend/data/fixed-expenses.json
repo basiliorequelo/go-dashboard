@@ -1,0 +1,171 @@
+{
+  "expenses": [
+    {
+      "id": "default-1",
+      "name": "Alquiler / local",
+      "category": "Local",
+      "monthlyAmount": 700,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-2",
+      "name": "Electricidad",
+      "category": "Suministros",
+      "monthlyAmount": 80,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-3",
+      "name": "Agua y otros suministros",
+      "category": "Suministros",
+      "monthlyAmount": 10,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-4",
+      "name": "Internet",
+      "category": "Comunicaciones",
+      "monthlyAmount": 40,
+      "vatMode": "INCLUDED",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-5",
+      "name": "Telefonía",
+      "category": "Comunicaciones",
+      "monthlyAmount": 300,
+      "vatMode": "INCLUDED",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-6",
+      "name": "Gestoría / asesoría",
+      "category": "Administración",
+      "monthlyAmount": 360,
+      "vatMode": "INCLUDED",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-7",
+      "name": "Seguros",
+      "category": "Seguros",
+      "monthlyAmount": 500,
+      "vatMode": "INCLUDED",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-8",
+      "name": "Software y suscripciones",
+      "category": "Tecnología",
+      "monthlyAmount": 700,
+      "vatMode": "INCLUDED",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "default-9",
+      "name": "Mantenimiento",
+      "category": "Operaciones",
+      "monthlyAmount": 50,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-cleaning",
+      "name": "Limpieza",
+      "category": "Personalizado",
+      "monthlyAmount": 150,
+      "vatMode": "INCLUDED",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-edelmira",
+      "name": "Edelmira",
+      "category": "Personal Call Center",
+      "monthlyAmount": 730,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-maria-jose",
+      "name": "Maria Jose",
+      "category": "Personal Call Center",
+      "monthlyAmount": 730,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-maribel",
+      "name": "Maribel",
+      "category": "Personal",
+      "monthlyAmount": 1200,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-seguro-maribel",
+      "name": "Seguro Maribel",
+      "category": "Personalizado",
+      "monthlyAmount": 300,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-programadores",
+      "name": "Programadores",
+      "category": "Personal",
+      "monthlyAmount": 1400,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    },
+    {
+      "id": "custom-1793728541675",
+      "name": "Prestamo motos",
+      "category": "Personalizado",
+      "monthlyAmount": 600,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
+    }
+  ]
+}

@@ -1,0 +1,509 @@
+import { useEffect, useMemo, useState } from "react";
+import { CalendarRange, TrendingUp } from "lucide-react";
+import { apiHeaders } from "./auth";
+import {
+  billableShifts,
+  foodHoursInRange,
+  shiftHours,
+  weekOverlapDays,
+  type Quadrant,
+} from "./quadrants-api";
+import {
+  selectedExpenseCost,
+  type ExpenseMode,
+} from "./expense-model";
+import type { FixedExpense } from "./fixed-expenses";
+import { helpFor, InfoTip } from "./info-tip";
+
+const EUR = (value: number) =>
+  new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  }).format(value);
+
+const NUM = (value: number) =>
+  new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 }).format(value);
+
+const MONTH_LABEL = new Intl.DateTimeFormat("es-ES", {
+  month: "short",
+  year: "numeric",
+});
+
+type MonthRow = {
+  month: string;
+  orders: number;
+  goOrders: number;
+  subtotal: number | null;
+  commission: number | null;
+  goDeliveryRevenue: number | null;
+  commercialRevenueGO: number | null;
+};
+
+function monthEndExclusive(monthStart: string) {
+  const [year, month] = monthStart.split("-").map(Number);
+  const next =
+    month === 12
+      ? `${year + 1}-01-01`
+      : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  return next;
+}
+
+function clipRange(from: string, to: string, windowFrom: string, windowTo: string) {
+  const start = from > windowFrom ? from : windowFrom;
+  const end = to < windowTo ? to : windowTo;
+  return start < end ? { from: start, to: end } : null;
+}
+
+function riderCostInRange(
+  quadrants: readonly Quadrant[],
+  from: string,
+  to: string,
+) {
+  let cost = 0;
+  for (const quadrant of quadrants) {
+    if (quadrant.weeklyHoursEstimated && (quadrant.weeklyHours ?? 0) > 0) {
+      const days = weekOverlapDays(
+        quadrant.weekStart,
+        quadrant.weekEndExclusive,
+        from,
+        to,
+      );
+      if (!days) continue;
+      cost += ((quadrant.weeklyHours! * days) / 7) * quadrant.hourlyCost;
+      continue;
+    }
+    for (const shift of billableShifts(quadrant)) {
+      if (shift.activity !== "FOOD") continue;
+      if (shift.date < from || shift.date >= to) continue;
+      cost += shiftHours(shift) * quadrant.hourlyCost;
+    }
+  }
+  return cost;
+}
+
+function isoLocal(value: Date) {
+  const y = value.getFullYear();
+  const m = String(value.getMonth() + 1).padStart(2, "0");
+  const d = String(value.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysIso(value: string, days: number) {
+  const date = new Date(`${value}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return isoLocal(date);
+}
+
+function defaultAnnualRange() {
+  const now = new Date();
+  now.setHours(12, 0, 0, 0);
+  const year = now.getFullYear();
+  const tomorrow = addDaysIso(isoLocal(now), 1);
+  // Si estamos en el primer trimestre, mostrar el año anterior completo.
+  if (now.getMonth() < 3) {
+    return { from: `${year - 1}-01-01`, to: `${year}-01-01` };
+  }
+  return { from: `${year}-01-01`, to: tomorrow };
+}
+
+const YEAR_PRESETS = () => {
+  const year = new Date().getFullYear();
+  const today = isoLocal(new Date());
+  const tomorrow = addDaysIso(today, 1);
+  const last12From = (() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 1);
+    return isoLocal(d);
+  })();
+  return [
+    {
+      id: "y2025",
+      label: "2025 completo",
+      from: "2025-01-01",
+      to: "2026-01-01",
+    },
+    {
+      id: "y2026",
+      label: "2026 hasta hoy",
+      from: "2026-01-01",
+      to: tomorrow,
+    },
+    {
+      id: "last12",
+      label: "Últimos 12 meses",
+      from: last12From,
+      to: tomorrow,
+    },
+    {
+      id: `y${year - 1}`,
+      label: `${year - 1} completo`,
+      from: `${year - 1}-01-01`,
+      to: `${year}-01-01`,
+    },
+  ].filter(
+    (preset, index, list) =>
+      list.findIndex((row) => row.from === preset.from && row.to === preset.to) ===
+      index,
+  );
+};
+
+export function AnnualOverview({
+  live,
+  quadrants,
+  fixedExpenses,
+  expenseMode,
+  monthlyEstimate,
+}: {
+  live: boolean;
+  quadrants: Quadrant[];
+  fixedExpenses: FixedExpense[];
+  expenseMode: ExpenseMode;
+  monthlyEstimate: number;
+}) {
+  const initial = defaultAnnualRange();
+  const [from, setFrom] = useState(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const [rows, setRows] = useState<MonthRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const presets = useMemo(() => YEAR_PRESETS(), []);
+
+  useEffect(() => {
+    if (!live) {
+      setRows([]);
+      setError("Activa MySQL real para cargar la visión anual.");
+      return;
+    }
+    const controller = new AbortController();
+    const query = new URLSearchParams({ from, to, cityId: "1" });
+    setLoading(true);
+    setError("");
+    fetch(`/api/overview/monthly?${query}`, {
+      headers: apiHeaders(),
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const body = (await response.json().catch(() => ({}))) as {
+          error?: string;
+          rows?: MonthRow[];
+        };
+        if (!response.ok)
+          throw new Error(body.error || `Error HTTP ${response.status}`);
+        setRows(body.rows ?? []);
+      })
+      .catch((cause) => {
+        if ((cause as Error).name === "AbortError") return;
+        setRows([]);
+        setError(
+          cause instanceof Error ? cause.message : "No se pudo cargar el resumen",
+        );
+      })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [from, to, live]);
+
+  const months = useMemo(() => {
+    const byKey = new Map(rows.map((row) => [row.month.slice(0, 7), row]));
+    // Rellenar meses del rango aunque no haya pedidos.
+    const filled: {
+      key: string;
+      label: string;
+      from: string;
+      to: string;
+      revenue: MonthRow | undefined;
+    }[] = [];
+    let cursor = from.slice(0, 7) + "-01";
+    if (cursor < from) {
+      const [y, m] = from.split("-").map(Number);
+      cursor = `${y}-${String(m).padStart(2, "0")}-01`;
+    }
+    while (cursor < to) {
+      const end = monthEndExclusive(cursor);
+      const clipped = clipRange(cursor, end, from, to);
+      if (clipped) {
+        filled.push({
+          key: cursor.slice(0, 7),
+          label: MONTH_LABEL.format(new Date(`${cursor}T12:00:00`)),
+          from: clipped.from,
+          to: clipped.to,
+          revenue: byKey.get(cursor.slice(0, 7)),
+        });
+      }
+      cursor = end;
+    }
+    return filled.map((month) => {
+      const commercial =
+        month.revenue?.commercialRevenueGO ??
+        (month.revenue
+          ? (month.revenue.commission ?? 0) +
+            (month.revenue.goDeliveryRevenue ?? 0)
+          : 0);
+      const riderCost = riderCostInRange(quadrants, month.from, month.to);
+      const foodHours = foodHoursInRange(quadrants, month.from, month.to);
+      const fixed = selectedExpenseCost(
+        expenseMode,
+        monthlyEstimate,
+        fixedExpenses,
+        month.from,
+        month.to,
+      ).net;
+      const operating = commercial - riderCost;
+      const net = operating - fixed;
+      return {
+        ...month,
+        orders: month.revenue?.orders ?? 0,
+        goOrders: month.revenue?.goOrders ?? 0,
+        commercial,
+        riderCost,
+        foodHours,
+        fixed,
+        operating,
+        net,
+        hasQuadrant: foodHours > 0,
+      };
+    });
+  }, [rows, from, to, quadrants, expenseMode, monthlyEstimate, fixedExpenses]);
+
+  const totals = useMemo(() => {
+    const sum = (pick: (row: (typeof months)[number]) => number) =>
+      months.reduce((total, row) => total + pick(row), 0);
+    return {
+      orders: sum((row) => row.orders),
+      commercial: sum((row) => row.commercial),
+      riderCost: sum((row) => row.riderCost),
+      fixed: sum((row) => row.fixed),
+      operating: sum((row) => row.operating),
+      net: sum((row) => row.net),
+      foodHours: sum((row) => row.foodHours),
+      monthsWithQuadrant: months.filter((row) => row.hasQuadrant).length,
+    };
+  }, [months]);
+
+  const maxBar = Math.max(
+    1,
+    ...months.map((row) => Math.max(row.commercial, row.riderCost + row.fixed)),
+  );
+
+  return (
+    <>
+      <div className="notice quadrant-help">
+        <TrendingUp size={18} />
+        <div>
+          Visión agregada por mes (hasta 12 meses). Los ingresos vienen de MySQL;
+          el coste de riders de los cuadrantes locales (incluidas semanas
+          estimadas); los gastos fijos se prorratean. No usa el detalle horario,
+          así que es apta para rangos anuales.
+        </div>
+      </div>
+
+      <section className="panel">
+        <div className="explainable-heading">
+          <h2>Rango anual</h2>
+          <InfoTip text={helpFor("Visión anual")} />
+        </div>
+        <div className="annual-presets">
+          {presets.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className={
+                from === preset.from && to === preset.to ? "active" : undefined
+              }
+              onClick={() => {
+                setFrom(preset.from);
+                setTo(preset.to);
+              }}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <div className="annual-custom-range">
+          <label>
+            <span>Desde</span>
+            <input
+              type="date"
+              value={from}
+              max={to}
+              onChange={(event) => {
+                const next = event.target.value;
+                setFrom(next);
+                if (to <= next) setTo(addDaysIso(next, 1));
+                else if (
+                  (Date.parse(`${to}T12:00:00`) -
+                    Date.parse(`${next}T12:00:00`)) /
+                    864e5 >
+                  366
+                )
+                  setTo(addDaysIso(next, 366));
+              }}
+            />
+          </label>
+          <label>
+            <span>Hasta (no incluido)</span>
+            <input
+              type="date"
+              value={to}
+              min={addDaysIso(from, 1)}
+              max={addDaysIso(from, 366)}
+              onChange={(event) => setTo(event.target.value)}
+            />
+          </label>
+          <span className="annual-range-hint">
+            <CalendarRange size={14} /> {from} → {to}
+          </span>
+        </div>
+      </section>
+
+      {loading ? (
+        <p>Cargando visión anual…</p>
+      ) : error ? (
+        <p className="form-error">{error}</p>
+      ) : (
+        <>
+          <div className="kpis annual-kpis">
+            <div>
+              <span>Ingreso comercial GO</span>
+              <b>{EUR(totals.commercial)}</b>
+              <small>{NUM(totals.orders)} pedidos</small>
+            </div>
+            <div>
+              <span>Coste riders (cuadrante)</span>
+              <b>{EUR(totals.riderCost)}</b>
+              <small>
+                {NUM(totals.foodHours)} h · {totals.monthsWithQuadrant}/
+                {months.length} meses con cuadrante
+              </small>
+            </div>
+            <div>
+              <span>Gastos fijos prorrateados</span>
+              <b>{EUR(totals.fixed)}</b>
+              <small>
+                {expenseMode === "historical-average"
+                  ? "Referencia mensual + personal"
+                  : "Detalle configurable"}
+              </small>
+            </div>
+            <div>
+              <span>Margen neto aproximado</span>
+              <b className={totals.net >= 0 ? "positive" : "negative"}>
+                {EUR(totals.net)}
+              </b>
+              <small>
+                Operativo {EUR(totals.operating)} − fijos {EUR(totals.fixed)}
+              </small>
+            </div>
+          </div>
+
+          <section className="panel">
+            <div className="panelhead">
+              <div>
+                <h2>Evolución mensual</h2>
+                <span>Ingreso comercial frente a costes</span>
+              </div>
+            </div>
+            <div className="annual-chart">
+              {months.map((month) => (
+                <div key={month.key} className="annual-chart-col">
+                  <div className="annual-chart-bars">
+                    <i
+                      title={`Ingreso ${EUR(month.commercial)}`}
+                      style={{
+                        height: `${Math.max(2, (month.commercial / maxBar) * 100)}%`,
+                      }}
+                      className="rev"
+                    />
+                    <i
+                      title={`Costes ${EUR(month.riderCost + month.fixed)}`}
+                      style={{
+                        height: `${Math.max(2, ((month.riderCost + month.fixed) / maxBar) * 100)}%`,
+                      }}
+                      className="cost"
+                    />
+                  </div>
+                  <small>{month.label}</small>
+                </div>
+              ))}
+            </div>
+            <div className="annual-chart-legend">
+              <span>
+                <i className="rev" /> Ingreso comercial
+              </span>
+              <span>
+                <i className="cost" /> Riders + fijos
+              </span>
+            </div>
+          </section>
+
+          <section className="panel tablepanel">
+            <div className="panelhead">
+              <div>
+                <h2>Detalle por mes</h2>
+                <span>Beneficio aproximado = ingreso − riders − fijos</span>
+              </div>
+            </div>
+            <div className="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mes</th>
+                    <th>Pedidos</th>
+                    <th>Ingreso GO</th>
+                    <th>Horas FOOD</th>
+                    <th>Coste riders</th>
+                    <th>Fijos</th>
+                    <th>Margen op.</th>
+                    <th>Neto aprox.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {months.map((month) => (
+                    <tr key={month.key}>
+                      <td>
+                        <span className="shop">{month.label}</span>
+                      </td>
+                      <td>{NUM(month.orders)}</td>
+                      <td>{EUR(month.commercial)}</td>
+                      <td>
+                        {month.hasQuadrant
+                          ? NUM(month.foodHours)
+                          : "—"}
+                      </td>
+                      <td>
+                        {month.hasQuadrant ? EUR(month.riderCost) : "—"}
+                      </td>
+                      <td>{EUR(month.fixed)}</td>
+                      <td>{EUR(month.operating)}</td>
+                      <td>
+                        <b className={month.net >= 0 ? "positive" : "negative"}>
+                          {EUR(month.net)}
+                        </b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td>{NUM(totals.orders)}</td>
+                    <td>{EUR(totals.commercial)}</td>
+                    <td>{NUM(totals.foodHours)}</td>
+                    <td>{EUR(totals.riderCost)}</td>
+                    <td>{EUR(totals.fixed)}</td>
+                    <td>{EUR(totals.operating)}</td>
+                    <td>
+                      <b className={totals.net >= 0 ? "positive" : "negative"}>
+                        {EUR(totals.net)}
+                      </b>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </>
+  );
+}

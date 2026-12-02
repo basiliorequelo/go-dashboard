@@ -1,0 +1,257 @@
+.date-range {
+  position: relative;
+  z-index: 40;
+}
+
+.date-trigger {
+  min-width: 300px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #dfe4ed;
+  background: #fff;
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: #354361;
+  cursor: pointer;
+  text-align: left;
+}
+
+.date-trigger > span {
+  flex: 1;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.date-trigger small {
+  display: block;
+  color: #8b96aa;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  margin-bottom: 3px;
+}
+
+.date-popover {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  width: min(820px, calc(100vw - 28px));
+  background: #fff;
+  border: 1px solid #e0e4ec;
+  border-radius: 14px;
+  box-shadow: 0 22px 55px rgba(27, 36, 68, 0.18);
+  padding: 14px 14px 12px;
+}
+
+.date-popover-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 0 4px;
+}
+
+.date-popover-head b,
+.date-popover-head span {
+  display: block;
+}
+
+.date-popover-head span {
+  font-size: 10px;
+  color: #8b96aa;
+  margin-top: 3px;
+}
+
+.date-popover-head button {
+  border: 0;
+  background: #f3f4f8;
+  border-radius: 7px;
+  padding: 7px;
+  cursor: pointer;
+  color: #64708a;
+}
+
+.date-popover-body {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.date-preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-right: 1px solid #edf0f5;
+  padding-right: 10px;
+  max-height: 390px;
+  overflow: auto;
+}
+
+.date-preset-list button {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 9px 10px;
+  color: #58657d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.date-preset-list button:hover {
+  background: #f4f6fb;
+  color: #354361;
+}
+
+.date-preset-list button.active {
+  background: #efeeff;
+  color: #554de0;
+}
+
+.date-calendar-pane {
+  min-width: 0;
+}
+
+.date-inputs {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.date-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #8b96aa;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.date-inputs input[type="date"] {
+  border: 1px solid #dfe4ed;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #354361;
+  background: #fff;
+  min-width: 148px;
+}
+
+.date-inputs input[type="date"]:focus {
+  outline: 2px solid #cfcbff;
+  border-color: #635bff;
+}
+
+.date-inputs > i {
+  font-style: normal;
+  color: #a1aabc;
+  padding-bottom: 10px;
+}
+
+.date-inputs > em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #58657d;
+  background: #f3f5fa;
+  border-radius: 999px;
+  padding: 7px 10px;
+  margin-bottom: 2px;
+}
+
+.date-inputs > em.bad {
+  color: #b44747;
+  background: #fdeeee;
+}
+
+.date-popover .rdp-root {
+  --rdp-accent-color: #635bff;
+  --rdp-accent-background-color: #efeeff;
+  margin: 4px auto 0;
+}
+
+.date-popover .rdp-months {
+  justify-content: center;
+  gap: 22px;
+}
+
+.date-popover .rdp-day_button {
+  font-size: 11px;
+}
+
+.date-error {
+  margin: 8px 4px 0;
+  color: #b44747;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.date-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0f5;
+}
+
+.date-actions .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 860px) {
+  .date-trigger {
+    min-width: 100%;
+  }
+
+  .date-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 72px;
+    width: auto;
+    max-height: calc(100vh - 90px);
+    overflow: auto;
+  }
+
+  .date-popover-body {
+    grid-template-columns: 1fr;
+  }
+
+  .date-preset-list {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid #edf0f5;
+    padding: 0 0 10px;
+    max-height: none;
+  }
+
+  .date-preset-list button {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .date-inputs {
+    flex-wrap: wrap;
+  }
+
+  .date-popover .rdp-months {
+    flex-direction: column;
+    align-items: center;
+  }
+}

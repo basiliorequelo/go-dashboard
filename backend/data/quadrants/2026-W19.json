@@ -1,0 +1,1203 @@
+{
+  "schemaVersion": 1,
+  "week": 19,
+  "year": 2026,
+  "weekStart": "2026-05-04",
+  "weekEndExclusive": "2026-05-11",
+  "timezone": "Europe/Madrid",
+  "source": "semana 18.pdf",
+  "hourlyCost": 11,
+  "shifts": [
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-04",
+      "start": "13:15",
+      "endDate": "2026-05-04",
+      "end": "17:00",
+      "activity": "AMAZON"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-04",
+      "start": "13:30",
+      "endDate": "2026-05-04",
+      "end": "16:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-04",
+      "start": "14:00",
+      "endDate": "2026-05-04",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-04",
+      "start": "14:00",
+      "endDate": "2026-05-04",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-04",
+      "start": "14:00",
+      "endDate": "2026-05-04",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-04",
+      "start": "20:00",
+      "endDate": "2026-05-04",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-04",
+      "start": "20:30",
+      "endDate": "2026-05-04",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-04",
+      "start": "20:45",
+      "endDate": "2026-05-04",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 6,
+      "riderName": "MANUEL MUÑIZ",
+      "date": "2026-05-04",
+      "start": "20:45",
+      "endDate": "2026-05-04",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 1,
+      "riderName": "PACO",
+      "date": "2026-05-04",
+      "start": "21:00",
+      "endDate": "2026-05-04",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 13,
+      "riderName": "JAVI R",
+      "date": "2026-05-04",
+      "start": "21:00",
+      "endDate": "2026-05-04",
+      "end": "23:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-04",
+      "start": "21:00",
+      "endDate": "2026-05-05",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 9,
+      "riderName": "JAVI GALVEZ",
+      "date": "2026-05-04",
+      "start": "21:15",
+      "endDate": "2026-05-04",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-05",
+      "start": "13:15",
+      "endDate": "2026-05-05",
+      "end": "17:00",
+      "activity": "AMAZON"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-05",
+      "start": "13:30",
+      "endDate": "2026-05-05",
+      "end": "16:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-05",
+      "start": "14:00",
+      "endDate": "2026-05-05",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-05",
+      "start": "20:00",
+      "endDate": "2026-05-05",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 6,
+      "riderName": "MANUEL MUÑIZ",
+      "date": "2026-05-05",
+      "start": "20:30",
+      "endDate": "2026-05-05",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-05",
+      "start": "20:45",
+      "endDate": "2026-05-05",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-05",
+      "start": "21:00",
+      "endDate": "2026-05-06",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-05",
+      "start": "21:15",
+      "endDate": "2026-05-05",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-06",
+      "start": "13:15",
+      "endDate": "2026-05-06",
+      "end": "17:00",
+      "activity": "AMAZON"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-06",
+      "start": "13:30",
+      "endDate": "2026-05-06",
+      "end": "16:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-06",
+      "start": "14:00",
+      "endDate": "2026-05-06",
+      "end": "19:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-06",
+      "start": "20:00",
+      "endDate": "2026-05-06",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-06",
+      "start": "20:30",
+      "endDate": "2026-05-06",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 13,
+      "riderName": "JAVI R",
+      "date": "2026-05-06",
+      "start": "20:45",
+      "endDate": "2026-05-06",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 9,
+      "riderName": "JAVI GALVEZ",
+      "date": "2026-05-06",
+      "start": "21:00",
+      "endDate": "2026-05-07",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 8,
+      "riderName": "MANUEL AYALA",
+      "date": "2026-05-06",
+      "start": "21:15",
+      "endDate": "2026-05-06",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-06",
+      "start": "21:15",
+      "endDate": "2026-05-06",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-07",
+      "start": "13:15",
+      "endDate": "2026-05-07",
+      "end": "17:00",
+      "activity": "AMAZON"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-07",
+      "start": "13:30",
+      "endDate": "2026-05-07",
+      "end": "16:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-07",
+      "start": "14:00",
+      "endDate": "2026-05-07",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-07",
+      "start": "14:00",
+      "endDate": "2026-05-07",
+      "end": "19:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-07",
+      "start": "20:00",
+      "endDate": "2026-05-07",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-07",
+      "start": "20:30",
+      "endDate": "2026-05-07",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-07",
+      "start": "20:45",
+      "endDate": "2026-05-07",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 20,
+      "riderName": "JOSE LUIS",
+      "date": "2026-05-07",
+      "start": "20:45",
+      "endDate": "2026-05-07",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-07",
+      "start": "21:00",
+      "endDate": "2026-05-08",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 8,
+      "riderName": "MANUEL AYALA",
+      "date": "2026-05-07",
+      "start": "21:15",
+      "endDate": "2026-05-07",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-07",
+      "start": "21:15",
+      "endDate": "2026-05-07",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-08",
+      "start": "13:15",
+      "endDate": "2026-05-08",
+      "end": "17:00",
+      "activity": "AMAZON"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-08",
+      "start": "13:30",
+      "endDate": "2026-05-08",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-08",
+      "start": "13:45",
+      "endDate": "2026-05-08",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-08",
+      "start": "14:00",
+      "endDate": "2026-05-08",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-08",
+      "start": "14:00",
+      "endDate": "2026-05-08",
+      "end": "19:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 16,
+      "riderName": "PABLO CANOVAS",
+      "date": "2026-05-08",
+      "start": "20:00",
+      "endDate": "2026-05-08",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-08",
+      "start": "20:15",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-08",
+      "start": "20:30",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-08",
+      "start": "20:45",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 13,
+      "riderName": "JAVI R",
+      "date": "2026-05-08",
+      "start": "20:45",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-08",
+      "start": "20:45",
+      "endDate": "2026-05-08",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 20,
+      "riderName": "JOSE LUIS",
+      "date": "2026-05-08",
+      "start": "20:45",
+      "endDate": "2026-05-08",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 1,
+      "riderName": "PACO",
+      "date": "2026-05-08",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-08",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-08",
+      "start": "21:00",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 5,
+      "riderName": "MIGUEL ANTONIO",
+      "date": "2026-05-08",
+      "start": "21:00",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 6,
+      "riderName": "MANUEL MUÑIZ",
+      "date": "2026-05-08",
+      "start": "21:15",
+      "endDate": "2026-05-08",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 8,
+      "riderName": "MANUEL AYALA",
+      "date": "2026-05-08",
+      "start": "21:15",
+      "endDate": "2026-05-08",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 9,
+      "riderName": "JAVI GALVEZ",
+      "date": "2026-05-08",
+      "start": "21:15",
+      "endDate": "2026-05-08",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-08",
+      "start": "21:15",
+      "endDate": "2026-05-08",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-09",
+      "start": "13:00",
+      "endDate": "2026-05-09",
+      "end": "18:45",
+      "activity": "AMAZON"
+    },
+    {
+      "riderNumber": 7,
+      "riderName": "EMILIO",
+      "date": "2026-05-09",
+      "start": "13:15",
+      "endDate": "2026-05-09",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": null,
+      "riderName": "MIGUEL",
+      "date": "2026-05-09",
+      "start": "13:15",
+      "endDate": "2026-05-09",
+      "end": "18:00",
+      "activity": "CALL_CENTER"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-09",
+      "start": "13:30",
+      "endDate": "2026-05-09",
+      "end": "16:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-09",
+      "start": "13:30",
+      "endDate": "2026-05-09",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 1,
+      "riderName": "PACO",
+      "date": "2026-05-09",
+      "start": "13:45",
+      "endDate": "2026-05-09",
+      "end": "20:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-09",
+      "start": "13:45",
+      "endDate": "2026-05-09",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-09",
+      "start": "13:45",
+      "endDate": "2026-05-09",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 20,
+      "riderName": "JOSE LUIS",
+      "date": "2026-05-09",
+      "start": "13:45",
+      "endDate": "2026-05-09",
+      "end": "15:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-09",
+      "start": "14:00",
+      "endDate": "2026-05-09",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-09",
+      "start": "14:00",
+      "endDate": "2026-05-09",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 16,
+      "riderName": "PABLO CANOVAS",
+      "date": "2026-05-09",
+      "start": "14:00",
+      "endDate": "2026-05-09",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-09",
+      "start": "14:00",
+      "endDate": "2026-05-09",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-09",
+      "start": "14:15",
+      "endDate": "2026-05-09",
+      "end": "17:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 20,
+      "riderName": "JOSE LUIS",
+      "date": "2026-05-09",
+      "start": "20:00",
+      "endDate": "2026-05-09",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": null,
+      "riderName": "MIGUEL",
+      "date": "2026-05-09",
+      "start": "20:00",
+      "endDate": "2026-05-10",
+      "end": "00:00",
+      "activity": "CALL_CENTER"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-09",
+      "start": "20:15",
+      "endDate": "2026-05-09",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-09",
+      "start": "20:30",
+      "endDate": "2026-05-09",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-09",
+      "start": "20:45",
+      "endDate": "2026-05-09",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 6,
+      "riderName": "MANUEL MUÑIZ",
+      "date": "2026-05-09",
+      "start": "20:45",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 8,
+      "riderName": "MANUEL AYALA",
+      "date": "2026-05-09",
+      "start": "20:45",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 13,
+      "riderName": "JAVI R",
+      "date": "2026-05-09",
+      "start": "20:45",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-09",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-09",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 7,
+      "riderName": "EMILIO",
+      "date": "2026-05-09",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-09",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-09",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 16,
+      "riderName": "PABLO CANOVAS",
+      "date": "2026-05-09",
+      "start": "21:00",
+      "endDate": "2026-05-09",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-09",
+      "start": "21:15",
+      "endDate": "2026-05-10",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-09",
+      "start": "21:15",
+      "endDate": "2026-05-10",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": null,
+      "riderName": "MIGUEL",
+      "date": "2026-05-10",
+      "start": "13:00",
+      "endDate": "2026-05-10",
+      "end": "18:00",
+      "activity": "CALL_CENTER"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-10",
+      "start": "13:30",
+      "endDate": "2026-05-10",
+      "end": "17:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 6,
+      "riderName": "MANUEL MUÑIZ",
+      "date": "2026-05-10",
+      "start": "13:30",
+      "endDate": "2026-05-10",
+      "end": "15:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-10",
+      "start": "13:30",
+      "endDate": "2026-05-10",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-10",
+      "start": "13:30",
+      "endDate": "2026-05-10",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-10",
+      "start": "13:30",
+      "endDate": "2026-05-10",
+      "end": "15:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 1,
+      "riderName": "PACO",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "18:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 7,
+      "riderName": "EMILIO",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "15:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 9,
+      "riderName": "JAVI GALVEZ",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "18:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-10",
+      "start": "13:45",
+      "endDate": "2026-05-10",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 8,
+      "riderName": "MANUEL AYALA",
+      "date": "2026-05-10",
+      "start": "14:00",
+      "endDate": "2026-05-10",
+      "end": "19:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 13,
+      "riderName": "JAVI R",
+      "date": "2026-05-10",
+      "start": "14:00",
+      "endDate": "2026-05-10",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 20,
+      "riderName": "JOSE LUIS",
+      "date": "2026-05-10",
+      "start": "14:00",
+      "endDate": "2026-05-10",
+      "end": "16:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 16,
+      "riderName": "PABLO CANOVAS",
+      "date": "2026-05-10",
+      "start": "14:15",
+      "endDate": "2026-05-10",
+      "end": "16:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 7,
+      "riderName": "EMILIO",
+      "date": "2026-05-10",
+      "start": "20:00",
+      "endDate": "2026-05-10",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 20,
+      "riderName": "JOSE LUIS",
+      "date": "2026-05-10",
+      "start": "20:00",
+      "endDate": "2026-05-10",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": null,
+      "riderName": "MARTA",
+      "date": "2026-05-10",
+      "start": "20:00",
+      "endDate": "2026-05-11",
+      "end": "00:00",
+      "activity": "CALL_CENTER"
+    },
+    {
+      "riderNumber": 10,
+      "riderName": "JUAN ANTONIO",
+      "date": "2026-05-10",
+      "start": "20:15",
+      "endDate": "2026-05-10",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 16,
+      "riderName": "PABLO CANOVAS",
+      "date": "2026-05-10",
+      "start": "20:15",
+      "endDate": "2026-05-10",
+      "end": "23:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 6,
+      "riderName": "MANUEL MUÑIZ",
+      "date": "2026-05-10",
+      "start": "20:30",
+      "endDate": "2026-05-10",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 11,
+      "riderName": "DAVID MONTOYA",
+      "date": "2026-05-10",
+      "start": "20:30",
+      "endDate": "2026-05-11",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 14,
+      "riderName": "SEBASTIAN",
+      "date": "2026-05-10",
+      "start": "20:30",
+      "endDate": "2026-05-10",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 17,
+      "riderName": "MANUEL BAENA",
+      "date": "2026-05-10",
+      "start": "20:30",
+      "endDate": "2026-05-10",
+      "end": "23:15",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 3,
+      "riderName": "LUIS MIGUEL",
+      "date": "2026-05-10",
+      "start": "20:45",
+      "endDate": "2026-05-10",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 9,
+      "riderName": "JAVI GALVEZ",
+      "date": "2026-05-10",
+      "start": "20:45",
+      "endDate": "2026-05-10",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 13,
+      "riderName": "JAVI R",
+      "date": "2026-05-10",
+      "start": "20:45",
+      "endDate": "2026-05-10",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 18,
+      "riderName": "JESUS",
+      "date": "2026-05-10",
+      "start": "20:45",
+      "endDate": "2026-05-10",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 1,
+      "riderName": "PACO",
+      "date": "2026-05-10",
+      "start": "21:00",
+      "endDate": "2026-05-10",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 5,
+      "riderName": "MIGUEL ANTONIO",
+      "date": "2026-05-10",
+      "start": "21:00",
+      "endDate": "2026-05-10",
+      "end": "23:45",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 15,
+      "riderName": "MARIO",
+      "date": "2026-05-10",
+      "start": "21:00",
+      "endDate": "2026-05-10",
+      "end": "23:30",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 2,
+      "riderName": "YASMANI",
+      "date": "2026-05-10",
+      "start": "21:15",
+      "endDate": "2026-05-11",
+      "end": "00:00",
+      "activity": "FOOD"
+    },
+    {
+      "riderNumber": 4,
+      "riderName": "ERNESTO",
+      "date": "2026-05-10",
+      "start": "21:15",
+      "endDate": "2026-05-11",
+      "end": "00:00",
+      "activity": "FOOD"
+    }
+  ],
+  "fixedMonthlyStaff": [
+    {
+      "name": "EDELMIRA",
+      "grossMonthlyCost": 750
+    },
+    {
+      "name": "MARÍA JOSÉ",
+      "grossMonthlyCost": 750
+    }
+  ],
+  "warnings": [
+    {
+      "type": "CALL_CENTER_WITHOUT_RIDER_NUMBER",
+      "rider": "MARTA",
+      "riderNumber": null,
+      "date": "2026-05-04",
+      "reason": "El documento identifica a MARTA como personal CALL, sin número de rider. Sus tramos legibles cuentan como CALL_CENTER y llevan riderNumber null. No se ha supuesto equivalencia con Edelmira o María José."
+    },
+    {
+      "type": "CALL_CENTER_WITHOUT_RIDER_NUMBER",
+      "rider": "MIGUEL",
+      "riderNumber": null,
+      "date": "2026-05-04",
+      "reason": "El documento identifica a MIGUEL como personal CALL, sin número de rider. Sus tramos legibles cuentan como CALL_CENTER y llevan riderNumber null. No se ha supuesto equivalencia con Edelmira o María José."
+    },
+    {
+      "type": "TITLE_ISO_WEEK_MISMATCH",
+      "rider": null,
+      "date": "2026-05-04",
+      "reason": "El documento se titula SEMANA 18, pero las fechas internas corresponden a ISO 2026-W19. Nombre JSON y week calculados por fechas, no por el título."
+    }
+  ],
+  "weeklyHours": 375.5,
+  "weeklyHourlyCostEUR": 4130.5,
+  "weeklyHoursEstimated": false,
+  "hoursSummary": {
+    "documentedHours": 375.5,
+    "estimatedHours": 0,
+    "totalHoursForCost": 375.5,
+    "variableLaborCostEUR": 4130.5,
+    "hoursByActivity": {
+      "FOOD": 333.25,
+      "AMAZON": 24.5,
+      "CALL_CENTER": 17.75
+    },
+    "basis": "sum_of_documented_shift_durations",
+    "includesFixedMonthlyStaff": false
+  }
+}

@@ -1,0 +1,19 @@
+.issue-responsibility-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin-bottom:20px }
+.responsibility-card { background:#fff; border:1px solid #e7eaf1; border-top:4px solid #8c96aa; border-radius:12px; padding:20px; display:grid; gap:7px }
+.responsibility-card span,.responsibility-card small { color:#8490a5; font-size:10px }
+.responsibility-card strong { font-size:24px }
+.responsibility-go { border-top-color:#e25c69 }.responsibility-store { border-top-color:#40b9b1 }.responsibility-user { border-top-color:#f0aa55 }
+.owner-pill { padding:5px 9px; border-radius:12px; font-size:9px; font-weight:800 }
+.owner-go { color:#b93645; background:#ffe9ec }.owner-store { color:#187d77; background:#e3f7f5 }.owner-user { color:#9a641f; background:#fff2db }
+.issue-description { white-space:normal; min-width:240px; max-width:380px }
+.cash-day-chart { height:260px; display:flex; align-items:flex-end; gap:7px; overflow-x:auto; padding-top:30px; border-bottom:1px solid #e8ebf2 }
+.cash-day-chart>div { height:100%; min-width:34px; flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center }
+.cash-day-chart i { width:72%; min-height:3px; background:linear-gradient(180deg,#736cff,#4c45c8); border-radius:5px 5px 0 0 }
+.cash-day-chart b { font-size:8px; margin-bottom:5px; white-space:nowrap }.cash-day-chart small { font-size:8px; color:#8490a5; padding:7px 0 }
+.cash-methods { display:grid; gap:20px }.cash-methods>div { display:grid; grid-template-columns:130px 1fr 90px; gap:12px; align-items:center }
+.cash-methods span { font-weight:700; font-size:11px }.cash-methods span small { display:block; color:#929caf; font-weight:400; margin-top:4px }
+.cash-methods>div>i { height:10px; background:#eff1f7; border-radius:10px; overflow:hidden }.cash-methods em { display:block; height:100%; background:#40b9b1; border-radius:10px }.cash-methods b { text-align:right; font-size:11px }
+.cash-reconciliation { display:grid; grid-template-columns:repeat(4,1fr); gap:12px }.cash-reconciliation>div { background:#f7f8fc; padding:17px; border-radius:9px }
+.cash-reconciliation span,.cash-reconciliation strong { display:block }.cash-reconciliation span { font-size:10px; color:#8490a5 }.cash-reconciliation strong { font-size:18px; margin-top:9px }
+@media(max-width:800px) { .issue-responsibility-grid,.cash-reconciliation { grid-template-columns:1fr 1fr } }
+@media(max-width:520px) { .issue-responsibility-grid,.cash-reconciliation { grid-template-columns:1fr }.cash-methods>div { grid-template-columns:100px 1fr 75px } }

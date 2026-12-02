@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: go-dashboard
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STATIC_DIR
+        value: /app/frontend/dist
+      - key: DB_SSL_CA_PATH
+        value: /app/backend/certs/eu-west-1-bundle.pem
+      - key: APP_TOKEN
+        sync: false
+      - key: VITE_APP_TOKEN
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_LIMIT
+        sync: false
+      - key: DB_CONNECT_TIMEOUT_MS
+        sync: false
+      - key: DB_QUERY_TIMEOUT_MS
+        sync: false
+      - key: DB_COMPLETED_STATUSES
+        sync: false
+      - key: DEMO_MODE
+        sync: false
+      - key: MAX_RANGE_DAYS
+        sync: false
