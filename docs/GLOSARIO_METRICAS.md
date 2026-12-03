@@ -114,8 +114,10 @@ En el **margen** (Flota / Restaurantes / Anual) el coste laboral es **unificado*
 todas las horas billables de riders (`FOOD` + `Amazon` + `call` de riders)
 cuentan igual. No hay una línea de margen “solo FOOD” frente a “solo CALL”.
 
-Las horas de **Edelmira / María José / Maribel** no entran en el €/h: su coste
-sale **solo** de la rejilla de gastos fijos (activar / importe).
+Las horas de **Edelmira / María José / Maribel** (María Isabel Mejías) no
+entran en el €/h: su coste sale **solo** de la rejilla de gastos fijos
+(activar / importe). En transferencias de nómina bancaria **hay que sacar a
+Maribel** del total de riders (p. ej. sep-2026: 985,10 € en el lote ruralvía).
 
 Para mapas de cobertura y productividad se siguen usando horas `FOOD` (capacidad
 de reparto), pero eso no redefine el coste laboral del margen.
@@ -197,8 +199,10 @@ convenio  = h_SS×10,66 + h_SS×3,42 + h_extra×7,50
 ```
 
 con `h_SS = min(W, C)` y `h_extra = max(0, W − C)` (`W` = horas trabajadas,
-`C` = CTP semanal). Fuente CTP: plantilla / vida laboral; Manuel Ayala
-asimilado a Adrián Melitón = **2 h/semana**.
+`C` = CTP semanal). Fuente CTP: vida laboral CCC Top Innova Utrera
+(`Nº TRAB 2026`, `CTP × 40`); fichas en `rider-contracts.ts`. Manuel Ayala
+asimilado a Adrián Melitón = **2 h/semana**. Sin ficha CTP, el dash contaba
+todas las horas como extra (error que inflaba el desvío vs administración).
 
 ### Caso de referencia: cuadrante semana 48 (simulación 7,50)
 

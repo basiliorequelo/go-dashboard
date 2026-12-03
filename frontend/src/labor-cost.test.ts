@@ -52,14 +52,14 @@ describe("computeLaborCost", () => {
       "2026-11-30",
       { mode: "real", contractedRate: 9.91, extraRate: 7.5 },
     );
-    // Miguel: 8 FOOD + 4 Amazon = 12 h; contrato 8 → 8×9.91 + 4×7.5
+    // Miguel: 8 FOOD + 4 Amazon = 12 h; contrato 6 (vida laboral) → 6×9.91 + 6×7.5
     const miguel = labor.riders.find((r) =>
       r.rider.toLowerCase().includes("miguel"),
     )!;
     expect(miguel.totalHours).toBe(12);
-    expect(miguel.contractedHours).toBe(8);
-    expect(miguel.extraHours).toBe(4);
-    expect(miguel.totalCost).toBeCloseTo(8 * 9.91 + 4 * 7.5, 2);
+    expect(miguel.contractedHours).toBe(6);
+    expect(miguel.extraHours).toBe(6);
+    expect(miguel.totalCost).toBeCloseTo(6 * 9.91 + 6 * 7.5, 2);
 
     // Adrián: 4 h; contrato 2 → 2×9.91 + 2×7.5
     const adrian = labor.riders.find((r) =>
@@ -108,6 +108,14 @@ describe("computeLaborCost", () => {
           start: "10:00",
           endDate: "2026-11-25",
           end: "14:00",
+          activity: "CALL_CENTER",
+        },
+        {
+          riderName: "Maria Isabel Mejias Jimenez",
+          date: "2026-11-25",
+          start: "15:00",
+          endDate: "2026-11-25",
+          end: "18:00",
           activity: "CALL_CENTER",
         },
       ],
