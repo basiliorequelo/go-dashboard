@@ -160,7 +160,7 @@
       "id": "custom-1793728541675",
       "name": "Prestamo motos",
       "category": "Personalizado",
-      "monthlyAmount": 1600,
+      "monthlyAmount": 160,
       "vatMode": "NONE",
       "vatRate": 21,
       "active": true,
