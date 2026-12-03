@@ -1,8 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { RequestError } from "./validation.js";
+import {
+  hydrateLocalData,
+  persistentStoreEnabled,
+  remotePutFile,
+} from "./persistent-store.js";
 
 const FILE = path.resolve(process.cwd(), "data/fixed-expenses.json");
+const QUADRANTS_DIR = path.resolve(process.cwd(), "data/quadrants");
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const VAT_MODES = new Set(["NONE", "INCLUDED", "EXCLUDED"]);
 
@@ -18,6 +24,22 @@ type FixedExpense = {
   validFrom?: string;
   validToExclusive?: string;
 };
+
+async function ensureHydrated() {
+  if (!persistentStoreEnabled()) return;
+  try {
+    await hydrateLocalData({
+      quadrantsDir: QUADRANTS_DIR,
+      fixedExpensesFile: FILE,
+      writeFile: (target, content) =>
+        fs.writeFile(target, content, { encoding: "utf8", mode: 0o600 }),
+      mkdir: (target) =>
+        fs.mkdir(target, { recursive: true }).then(() => undefined),
+    });
+  } catch (error) {
+    console.error("[fixed-expenses] hydrate skipped", error);
+  }
+}
 
 export function validateFixedExpenses(value: unknown): FixedExpense[] {
   const expenses = (value as { expenses?: unknown })?.expenses;
@@ -50,18 +72,31 @@ export function validateFixedExpenses(value: unknown): FixedExpense[] {
 }
 
 export async function loadFixedExpenses() {
-  const expenses = validateFixedExpenses(JSON.parse(await fs.readFile(FILE, "utf8")));
+  await ensureHydrated();
+  const expenses = validateFixedExpenses(
+    JSON.parse(await fs.readFile(FILE, "utf8")),
+  );
   return { expenses };
 }
 
 export async function saveFixedExpenses(value: unknown) {
   const expenses = validateFixedExpenses(value);
+  const payload = `${JSON.stringify({ expenses }, null, 2)}\n`;
   const temporary = `${FILE}.tmp`;
   await fs.mkdir(path.dirname(FILE), { recursive: true });
-  await fs.writeFile(temporary, `${JSON.stringify({ expenses }, null, 2)}\n`, {
+  await fs.writeFile(temporary, payload, {
     encoding: "utf8",
     mode: 0o600,
   });
   await fs.rename(temporary, FILE);
+  try {
+    await remotePutFile(
+      "backend/data/fixed-expenses.json",
+      payload,
+      "chore(data): save fixed expenses",
+    );
+  } catch (error) {
+    console.error("[fixed-expenses] remote save failed", error);
+  }
   return { saved: true, expenses };
 }

@@ -1,8 +1,31 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { RequestError } from "./validation.js";
+import {
+  hydrateLocalData,
+  persistentStoreEnabled,
+  remoteDeleteFile,
+  remotePutFile,
+} from "./persistent-store.js";
 
 const DIRECTORY = path.resolve(process.cwd(), "data/quadrants");
+const FIXED_EXPENSES_FILE = path.resolve(process.cwd(), "data/fixed-expenses.json");
+
+async function ensureHydrated() {
+  if (!persistentStoreEnabled()) return;
+  try {
+    await hydrateLocalData({
+      quadrantsDir: DIRECTORY,
+      fixedExpensesFile: FIXED_EXPENSES_FILE,
+      writeFile: (target, content) =>
+        fs.writeFile(target, content, { encoding: "utf8", mode: 0o600 }),
+      mkdir: (target) =>
+        fs.mkdir(target, { recursive: true }).then(() => undefined),
+    });
+  } catch (error) {
+    console.error("[quadrants] hydrate skipped", error);
+  }
+}
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ACTIVITIES = new Set(["FOOD", "AMAZON", "CALL_CENTER"]);
@@ -189,6 +212,7 @@ export function quadrantSummary(q: Quadrant) {
 }
 
 export async function listQuadrants(includeFull = false) {
+  await ensureHydrated();
   await fs.mkdir(DIRECTORY, { recursive: true });
   const files = (await fs.readdir(DIRECTORY))
     .filter((name) => /^\d{4}-W\d{2}\.json$/.test(name))
@@ -213,25 +237,47 @@ export async function saveQuadrant(value: unknown, year: number, week: number) {
   const quadrant = validateQuadrant(value);
   if (quadrant.year !== year || quadrant.week !== week)
     throw new RequestError("La semana de la ruta no coincide con el JSON", 400);
+  await ensureHydrated();
   await fs.mkdir(DIRECTORY, { recursive: true });
-  const target = path.join(DIRECTORY, filename(year, week));
+  const name = filename(year, week);
+  const target = path.join(DIRECTORY, name);
+  const payload = `${JSON.stringify(quadrant, null, 2)}\n`;
   const temporary = `${target}.tmp`;
-  await fs.writeFile(temporary, `${JSON.stringify(quadrant, null, 2)}\n`, {
+  await fs.writeFile(temporary, payload, {
     encoding: "utf8",
     mode: 0o600,
   });
   await fs.rename(temporary, target);
+  try {
+    await remotePutFile(
+      `backend/data/quadrants/${name}`,
+      payload,
+      `chore(data): save quadrant ${name}`,
+    );
+  } catch (error) {
+    console.error("[quadrants] remote save failed", error);
+  }
   return { saved: true, quadrant, summary: quadrantSummary(quadrant) };
 }
 
 export async function deleteQuadrant(year: number, week: number) {
-  const target = path.join(DIRECTORY, filename(year, week));
+  await ensureHydrated();
+  const name = filename(year, week);
+  const target = path.join(DIRECTORY, name);
   try {
     await fs.unlink(target);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT")
       throw new RequestError("El cuadrante no existe", 404);
     throw error;
+  }
+  try {
+    await remoteDeleteFile(
+      `backend/data/quadrants/${name}`,
+      `chore(data): delete quadrant ${name}`,
+    );
+  } catch (error) {
+    console.error("[quadrants] remote delete failed", error);
   }
   return { deleted: true };
 }
