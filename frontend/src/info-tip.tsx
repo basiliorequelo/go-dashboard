@@ -70,7 +70,7 @@ const HELP: Record<string, string> = {
   Período:
     "Filtro global. La fecha inicial está incluida y la fecha final queda excluida de todas las consultas.",
   "Visión anual":
-    "Resumen mensual de hasta 12 meses. Horas y plus fijo mensual comparten modo con Flota; el plus real por turno/ETA se ve en Flota. Es una estimación de beneficio, no una contabilidad cerrada.",
+    "Resumen mensual de hasta 12 meses. Horas: mismas tarifas que Flota (9,91 €/h contratadas con SS + 7,50 €/h extras, o plano). Plus fijo mensual si está marcado; plus real por ETA en Flota/Restaurantes. Estimación, no contabilidad cerrada.",
 };
 
 export function helpFor(label: string) {

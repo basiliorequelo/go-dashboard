@@ -14,6 +14,7 @@ import { helpFor, InfoTip } from "./info-tip";
 import { computeLaborCost } from "./labor-cost";
 import {
   DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
+  PRODUCTIVITY_BONUS_PER_ORDER,
   prorateMonthlyProductivityBonus,
 } from "./productivity-bonus";
 import {
@@ -21,11 +22,13 @@ import {
   DEFAULT_EXTRA_RATE,
 } from "./rider-contracts";
 
-const EUR = (value: number) =>
+/** Totales sin céntimos; tarifas (p. ej. 9,91) con `digits = 2` para no redondear a 10 €. */
+const EUR = (value: number, digits = 0) =>
   new Intl.NumberFormat("es-ES", {
     style: "currency",
     currency: "EUR",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   }).format(value);
 
 const NUM = (value: number, digits = 0) =>
@@ -314,11 +317,12 @@ export function AnnualOverview({
       <div className="notice quadrant-help">
         <TrendingUp size={18} />
         <div>
-          Visión agregada por mes (hasta 12 meses). Los ingresos vienen de MySQL;
-          el coste de riders usa el mismo modo que Flota (horas real/plano y plus
-          fijo mensual si está activo). El plus real por turno/ETA se calcula en
-          Flota. Horas FOOD* = solo comida; el coste incluye FOOD + Amazon + call
-          de riders (sin Edelmira / María José / Maribel).
+          Visión agregada por mes (hasta 12 meses). Horas y plus usan los mismos
+          checks que Flota: real = contratadas {EUR(DEFAULT_CONTRACTED_RATE, 2)}/h
+          (con SS) + extras {EUR(DEFAULT_EXTRA_RATE, 2)}/h; plano = Coste/h. Plus
+          fijo mensual prorrateado si está marcado; el plus real por turno
+          (ETA × 0,40 €) se ve en Flota/Restaurantes del rango filtrado. Sin
+          Edelmira / María José / Maribel en el coste/h.
         </div>
       </div>
 
@@ -425,11 +429,11 @@ export function AnnualOverview({
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>
           {laborFlatMode
-            ? `Modo plano compartido con Flota: todas las horas de rider × ${EUR(laborFlatRate)}/h.`
-            : `Modo real compartido con Flota: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h + extras ${EUR(DEFAULT_EXTRA_RATE)}/h.`}{" "}
+            ? `Modo plano (igual que Flota): todas las horas × ${EUR(laborFlatRate, 2)}/h.`
+            : `Modo real (igual que Flota): contratadas ${EUR(DEFAULT_CONTRACTED_RATE, 2)}/h con SS + extras ${EUR(DEFAULT_EXTRA_RATE, 2)}/h sin SS.`}{" "}
           {productivityBonusFlatMode
-            ? `Plus fijo compartido: ${EUR(productivityBonusMonthly)}/mes (p. ej. media ${EUR(DEFAULT_PRODUCTIVITY_BONUS_MONTHLY)}).`
-            : "Plus real por turno solo en Flota; aquí el coste de riders es solo horas."}
+            ? `Plus fijo (igual que Flota): ${EUR(productivityBonusMonthly, 0)}/mes prorrateado al mes.`
+            : `Sin plus fijo: aquí solo horas (el plus real >11×${EUR(PRODUCTIVITY_BONUS_PER_ORDER, 2)}/turno requiere ETA del rango en Flota/Restaurantes).`}
         </p>
       </section>
 
