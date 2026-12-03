@@ -439,6 +439,12 @@ function Stores({
   fixedExpenses,
   expenseMode,
   monthlyEstimate,
+  quadrants,
+  riderOrderEtas,
+  laborFlatMode,
+  laborFlatRate,
+  productivityBonusFlatMode,
+  productivityBonusMonthly,
 }: {
   from: string;
   to: string;
@@ -448,6 +454,12 @@ function Stores({
   fixedExpenses: FixedExpense[];
   expenseMode: ExpenseMode;
   monthlyEstimate: number;
+  quadrants: Quadrant[];
+  riderOrderEtas: RiderOrderEtaRow[];
+  laborFlatMode: boolean;
+  laborFlatRate: number;
+  productivityBonusFlatMode: boolean;
+  productivityBonusMonthly: number;
 }) {
   const weeks = [...new Set(stores.map((x) => x.week))].sort().reverse(),
     [week, setWeek] = useState("all"),
@@ -493,6 +505,24 @@ function Stores({
           allocatedCost: 0,
           idleCost: 0,
         });
+  const periodLaborCost = computeLaborCost(quadrants, analysisFrom, analysisTo, {
+    mode: laborFlatMode ? "flat" : "real",
+    flatRate: laborFlatRate,
+    contractedRate: DEFAULT_CONTRACTED_RATE,
+    extraRate: DEFAULT_EXTRA_RATE,
+  }).totalCost;
+  const periodProductivityBonus = productivityBonusFlatMode
+    ? prorateMonthlyProductivityBonus(
+        productivityBonusMonthly,
+        analysisFrom,
+        analysisTo,
+      )
+    : computeProductivityBonus(
+        quadrants,
+        riderOrderEtas,
+        analysisFrom,
+        analysisTo,
+      ).totalBonusEUR;
   const scopedFixedCost =
     week === "all"
       ? fixedCostForPeriod
@@ -811,10 +841,20 @@ function Stores({
             <span>
               <MetricHelpLabel
                 label="Coste laboral riders"
-                help="Coste del cuadrante (FOOD + Amazon + call): modo real con horas contratadas+SS y extras, o coste plano si está activado en Flota. La parte FOOD se imputa a franjas; el resto queda como idle."
+                help="Mismo modo que Flota: horas reales (contratadas+SS y extras sin SS) o coste plano; más plus de productividad real (ped.>11×0,40 €) o fijo mensual si está marcado. FOOD se imputa a franjas; Amazon/call/plus quedan como idle."
               />
               <b className="cost-value">− {EUR(scopedCost.scheduledCost)}</b>
-              <em>{EUR(scopedCost.allocatedCost)} imputado + {EUR(scopedCost.idleCost)} sin pedidos</em>
+              <em>
+                {laborFlatMode
+                  ? `Plano ${EUR(laborFlatRate)}/h`
+                  : "Real (ctr+SS + extras)"}{" "}
+                {EUR(periodLaborCost)}
+                {productivityBonusFlatMode
+                  ? ` + plus fijo ${EUR(productivityBonusMonthly)}/mes → ${EUR(periodProductivityBonus)}`
+                  : ` + plus real (>${PRODUCTIVITY_BONUS_THRESHOLD}×${EUR(PRODUCTIVITY_BONUS_PER_ORDER)}) ${EUR(periodProductivityBonus)}`}
+                {" · "}
+                {EUR(scopedCost.allocatedCost)} imputado + {EUR(scopedCost.idleCost)} idle
+              </em>
             </span>
             <span>
               <MetricHelpLabel
@@ -835,14 +875,24 @@ function Stores({
             >
               <MetricHelpLabel
                 label="Margen neto aproximado"
-                help="Comisiones más ingresos de envío GO_RIDERS, menos coste FOOD y gastos globales fijos del período."
+                help="Comisiones + envío GO_RIDERS − coste laboral riders (horas según modo Flota + plus real o fijo) − gastos globales fijos."
               />
               <b>{EUR(approximateNetMargin)}</b>
               <em>{EUR(periodCommission)} + {EUR(periodDeliveryRevenue)} − {EUR(scopedCost.scheduledCost)} − {EUR(scopedFixedCost)}</em>
             </span>
             <small>
-              Período: {analysisFrom} → {analysisTo} (fecha final excluida) · Método: {expenseMode === "historical-average" ? "referencia real + personal fijo" : "detalle configurable"}.{" "}
-              Fórmula: comisiones + ingresos de envío GO_RIDERS − coste laboral riders − gastos globales fijos.
+              Período: {analysisFrom} → {analysisTo} (fecha final excluida) · Gastos fijos:{" "}
+              {expenseMode === "historical-average"
+                ? "referencia real + personal fijo"
+                : "detalle configurable"}
+              {" · "}
+              Horas: {laborFlatMode ? `plano ${EUR(laborFlatRate)}/h` : "real ctr+SS + extras"}
+              {" · "}
+              Plus:{" "}
+              {productivityBonusFlatMode
+                ? `fijo ${EUR(productivityBonusMonthly)}/mes`
+                : `real ped.>${PRODUCTIVITY_BONUS_THRESHOLD}×${EUR(PRODUCTIVITY_BONUS_PER_ORDER)}`}
+              . Fórmula: comisiones + envío GO − coste laboral (horas+plus) − gastos fijos.
             </small>
           </div>
         </div>
@@ -3251,6 +3301,7 @@ function App() {
         );
       }
     }
+    // Plus según modo Flota: fijo mensual o real ped.>11 × 0,40 €/turno.
     if (productivityBonusFlatMode) {
       for (const quadrant of quadrantState.quadrants) {
         const days = weekOverlapDays(
@@ -3512,6 +3563,12 @@ function App() {
               fixedExpenses={fixedExpenses}
               expenseMode={expenseMode}
               monthlyEstimate={monthlyEstimate}
+              quadrants={quadrantState.quadrants}
+              riderOrderEtas={liveState.data?.riderOrderEtas ?? []}
+              laborFlatMode={laborFlatMode}
+              laborFlatRate={laborFlatRate}
+              productivityBonusFlatMode={productivityBonusFlatMode}
+              productivityBonusMonthly={productivityBonusMonthly}
             />
           ) : page === "fleet" ? (
             <Fleet

@@ -118,4 +118,43 @@ describe("rider cost allocation by operational slot", () => {
       idleCost: 10,
     });
   });
+
+  it("suma el plus de productividad (nonFoodIdle) al coste programado", () => {
+    const result = allocateRiderCostBySlot(
+      [
+        {
+          schemaVersion: 1,
+          week: 48,
+          year: 2026,
+          weekStart: "2026-11-23",
+          weekEndExclusive: "2026-11-30",
+          timezone: "Europe/Madrid",
+          source: "test",
+          hourlyCost: 10,
+          riderMappings: [],
+          fixedMonthlyStaff: [],
+          warnings: [],
+          shifts: [
+            {
+              riderName: "A",
+              date: "2026-11-24",
+              start: "20:00",
+              endDate: "2026-11-24",
+              end: "21:00",
+              activity: "FOOD",
+            },
+          ],
+        },
+      ],
+      [],
+      "2026-11-23",
+      "2026-11-30",
+      {
+        nonFoodIdleByWeek: new Map([["2026-11-23", 1.6]]), // 4 × 0,40 €
+      },
+    );
+    expect(result.scheduledCost).toBeCloseTo(10 + 1.6, 5);
+    expect(result.idleCost).toBeCloseTo(10 + 1.6, 5);
+    expect(result.byWeek.get("2026-11-23")?.scheduledCost).toBeCloseTo(11.6, 5);
+  });
 });

@@ -22,9 +22,11 @@ const HELP: Record<string, string> = {
   "Horas comida":
     "Suma exacta de turnos FOOD del cuadrante dentro del rango. Amazon y call center permanecen separados.",
   "Coste estimado":
-    "Horas (real o plano) más plus de productividad (real por turno o fijo mensual prorrateado).",
+    "Horas (real o plano) más plus de productividad (real por turno o fijo mensual prorrateado). Mismos checks que usa Restaurantes.",
   "Plus productividad":
-    "Por defecto real: por rider y turno FOOD, max(0, pedidos ETA − 11) × 0,40 €. Con “Plus fijo mensual” se aplica una media editable (p. ej. 200 €/mes) prorrateada al rango.",
+    "Por defecto real: por rider y turno FOOD, max(0, pedidos ETA − 11) × 0,40 €. Con “Plus fijo mensual” se aplica una media editable (p. ej. 200 €/mes) prorrateada al rango. Entra en el coste laboral de Restaurantes.",
+  "Coste laboral riders":
+    "Mismo modo que Flota: horas reales (contratadas+SS y extras) o plano; más plus real 0,40 € o fijo mensual según el check activo.",
   "Coste/reparto":
     "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":
