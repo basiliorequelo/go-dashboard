@@ -2149,7 +2149,7 @@ function Fleet({
             "Plus productividad",
             isLiveView && hasQuadrant ? EUR(fleetBonus) : "—",
             isLiveView
-              ? `Turnos ≥${PRODUCTIVITY_BONUS_THRESHOLD} ped · ${EUR(PRODUCTIVITY_BONUS_PER_ORDER)}/ped · ${productivityBonus.qualifyingShifts} turnos`
+              ? `Solo ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${EUR(PRODUCTIVITY_BONUS_PER_ORDER)}/ped · ${productivityBonus.qualifyingShifts} turnos`
               : "Solo con MySQL real",
           ],
         ]}
@@ -2690,7 +2690,7 @@ function Fleet({
           </div>
           <div className="summaryline">
             <span>
-              Plus productividad (≥{PRODUCTIVITY_BONUS_THRESHOLD} ped/turno)
+              Plus productividad (ped. &gt;{PRODUCTIVITY_BONUS_THRESHOLD}/turno)
             </span>
             <b>
               {isLiveView
@@ -2707,12 +2707,12 @@ function Fleet({
             <b>Fijo mensual · fuera del coste/h</b>
           </div>
           <p className="muted">
-            Plus: por cada turno FOOD (mañana y noche aparte), si hay ≥
-            {PRODUCTIVITY_BONUS_THRESHOLD} pedidos ETA se pagan{" "}
-            {EUR(PRODUCTIVITY_BONUS_PER_ORDER)} × todos los pedidos de ese turno
-            (cash fuera de nómina). Call de Edelmira / María José / Maribel no
-            entra en horas. Modo{" "}
-            {laborFlatMode ? "plano" : "real (contratadas + extras)"}.
+            Plus: por cada turno FOOD (mañana y noche aparte), solo los pedidos
+            por encima de {PRODUCTIVITY_BONUS_THRESHOLD} (ETA) ×{" "}
+            {EUR(PRODUCTIVITY_BONUS_PER_ORDER)} (cash fuera de nómina). Ej. 15
+            ped → 4 × 0,40. Call de Edelmira / María José / Maribel no entra en
+            horas. Modo {laborFlatMode ? "plano" : "real (contratadas + extras)"}
+            .
             {laborCost.missingContracts.length
               ? ` Sin ficha de contrato: ${laborCost.missingContracts.join(", ")} (cuentan como extra).`
               : ""}

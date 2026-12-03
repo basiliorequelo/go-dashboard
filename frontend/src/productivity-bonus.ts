@@ -4,9 +4,12 @@ import {
   type QuadrantShift,
 } from "./quadrants-api";
 
-/** Umbral inclusive: a partir de 11 pedidos en UN turno FOOD. */
+/**
+ * Umbral: solo cuentan los pedidos por encima de 11 en UN turno FOOD.
+ * Ej.: 15 pedidos → (15 - 11) × 0,40 = 1,60 €. Con 11 o menos → 0 €.
+ */
 export const PRODUCTIVITY_BONUS_THRESHOLD = 11;
-/** Extra cash fuera de nómina por cada pedido del turno si alcanza el umbral. */
+/** Extra cash fuera de nómina por cada pedido que supera el umbral. */
 export const PRODUCTIVITY_BONUS_PER_ORDER = 0.4;
 
 export type RiderOrderEta = {
@@ -68,7 +71,7 @@ function riderIdsForShift(
 /**
  * Plus de productividad por turno FOOD del cuadrante.
  * Si un rider tiene mañana y noche, se evalúan por separado.
- * Regla: pedidos_en_turno >= 11 → bonus = pedidos × 0,40 €.
+ * Regla: bonus = max(0, pedidos_en_turno - 11) × 0,40 €.
  */
 export function computeProductivityBonus(
   quadrants: readonly Quadrant[],
@@ -128,10 +131,8 @@ export function computeProductivityBonus(
           unmatchedOrders -= 1;
         }
       }
-      const bonusEUR =
-        orders >= PRODUCTIVITY_BONUS_THRESHOLD
-          ? orders * PRODUCTIVITY_BONUS_PER_ORDER
-          : 0;
+      const bonusOrders = Math.max(0, orders - PRODUCTIVITY_BONUS_THRESHOLD);
+      const bonusEUR = bonusOrders * PRODUCTIVITY_BONUS_PER_ORDER;
       shifts.push({
         riderName: shift.riderName,
         riderId: matchedId,
@@ -148,7 +149,11 @@ export function computeProductivityBonus(
   return {
     totalBonusEUR: qualifying.reduce((sum, row) => sum + row.bonusEUR, 0),
     qualifyingShifts: qualifying.length,
-    qualifyingOrders: qualifying.reduce((sum, row) => sum + row.orders, 0),
+    qualifyingOrders: qualifying.reduce(
+      (sum, row) =>
+        sum + Math.max(0, row.orders - PRODUCTIVITY_BONUS_THRESHOLD),
+      0,
+    ),
     shifts: shifts
       .filter((row) => row.orders > 0 || row.bonusEUR > 0)
       .sort(

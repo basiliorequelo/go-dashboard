@@ -546,7 +546,7 @@ export async function riderOrderEtas(config: AppConfig, filters: Filters) {
     source: "mysql-live",
     basis: "eta",
     quality: {
-      bonusRule: "per-FOOD-shift >=11 orders → 0.40 EUR × orders",
+      bonusRule: "per-FOOD-shift max(0, orders-11) × 0.40 EUR",
     },
     rows: rows.map((row) => ({
       riderId: Number(row.riderId),

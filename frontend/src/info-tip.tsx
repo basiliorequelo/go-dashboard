@@ -22,9 +22,9 @@ const HELP: Record<string, string> = {
   "Horas comida":
     "Suma exacta de turnos FOOD del cuadrante dentro del rango. Amazon y call center permanecen separados.",
   "Coste estimado":
-    "Horas (real o plano) más plus de productividad: en cada turno FOOD, si hay ≥11 pedidos ETA se suman 0,40 € × todos los pedidos de ese turno.",
+    "Horas (real o plano) más plus de productividad: en cada turno FOOD, solo los pedidos por encima de 11 (ETA) × 0,40 €.",
   "Plus productividad":
-    "Extra cash fuera de nómina. Se calcula por turno del cuadrante (no por día): ≥11 pedidos ETA en ese turno → 0,40 € × cada pedido del turno.",
+    "Extra cash fuera de nómina por turno del cuadrante (no por día): max(0, pedidos ETA − 11) × 0,40 €. Ej. 15 ped → 1,60 €.",
   "Coste/reparto":
     "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":
