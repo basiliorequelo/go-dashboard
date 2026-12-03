@@ -57,6 +57,12 @@ import {
   DEFAULT_EXTRA_RATE,
   isExcludedFromHourlyLabor,
 } from "./rider-contracts";
+import {
+  PRODUCTIVITY_BONUS_PER_ORDER,
+  PRODUCTIVITY_BONUS_THRESHOLD,
+  computeProductivityBonus,
+} from "./productivity-bonus";
+import type { RiderOrderEtaRow } from "./api";
 import "./live.css";
 import "./finance.css";
 import "./staffing-plan.css";
@@ -1253,6 +1259,7 @@ function Fleet({
   setLaborFlatMode,
   laborFlatRate,
   setLaborFlatRate,
+  riderOrderEtas,
 }: {
   from: string;
   to: string;
@@ -1268,6 +1275,7 @@ function Fleet({
   setLaborFlatMode: (value: boolean) => void;
   laborFlatRate: number;
   setLaborFlatRate: (value: number) => void;
+  riderOrderEtas: RiderOrderEtaRow[];
 }) {
   const [weeks, setWeeks] = useState([37, 38, 39]),
     [dow, setDow] = useState("all"),
@@ -1534,6 +1542,12 @@ function Fleet({
     analysisTo,
     laborOptions,
   );
+  const productivityBonus = computeProductivityBonus(
+    quadrants,
+    riderOrderEtas,
+    analysisFrom,
+    analysisTo,
+  );
   const laborCostByRider = new Map(
     laborCost.riders.map((row) => [normalizeName(row.rider), row]),
   );
@@ -1568,9 +1582,11 @@ function Fleet({
     totalLaborHours = isLiveView
       ? laborCost.totalHours
       : food + amazon + call,
-    fleetCost = isLiveView
+    baseLaborCost = isLiveView
       ? laborCost.totalCost
       : totalLaborHours * effectiveRate,
+    fleetBonus = isLiveView ? productivityBonus.totalBonusEUR : 0,
+    fleetCost = baseLaborCost + fleetBonus,
     riderOrders = sum(source, (x) => x.orders),
     hasQuadrant = totalLaborHours > 0 || food + amazon + call > 0,
     ranked = [...riders].sort((a, b) => {
@@ -2124,13 +2140,17 @@ function Fleet({
             "Coste estimado",
             hasQuadrant ? EUR(fleetCost) : "—",
             laborFlatMode
-              ? `Plano ${EUR(laborFlatRate)}/h`
-              : `Efectivo ${EUR(effectiveRate)}/h`,
+              ? `Plano ${EUR(laborFlatRate)}/h` +
+                (fleetBonus ? ` + plus ${EUR(fleetBonus)}` : "")
+              : `Horas ${EUR(baseLaborCost)}` +
+                (fleetBonus ? ` + plus ${EUR(fleetBonus)}` : ""),
           ],
           [
-            "Coste/reparto",
-            hasQuadrant && riderOrders ? EUR(fleetCost / riderOrders) : "—",
-            "Pedidos asignados a riders · todas las horas",
+            "Plus productividad",
+            isLiveView && hasQuadrant ? EUR(fleetBonus) : "—",
+            isLiveView
+              ? `Turnos ≥${PRODUCTIVITY_BONUS_THRESHOLD} ped · ${EUR(PRODUCTIVITY_BONUS_PER_ORDER)}/ped · ${productivityBonus.qualifyingShifts} turnos`
+              : "Solo con MySQL real",
           ],
         ]}
       />
@@ -2663,18 +2683,35 @@ function Fleet({
             </b>
           </div>
           <div className="summaryline">
-            <span>Total riders (cuadrante)</span>
+            <span>Total horas riders</span>
             <b>
-              {NUM(totalLaborHours, 1)} h · {EUR(fleetCost)}
+              {NUM(totalLaborHours, 1)} h · {EUR(baseLaborCost)}
             </b>
+          </div>
+          <div className="summaryline">
+            <span>
+              Plus productividad (≥{PRODUCTIVITY_BONUS_THRESHOLD} ped/turno)
+            </span>
+            <b>
+              {isLiveView
+                ? `${productivityBonus.qualifyingShifts} turnos · ${EUR(fleetBonus)}`
+                : "—"}
+            </b>
+          </div>
+          <div className="summaryline">
+            <span>Total flota (horas + plus)</span>
+            <b>{EUR(fleetCost)}</b>
           </div>
           <div className="summaryline">
             <span>Edelmira + María José (+ Maribel)</span>
             <b>Fijo mensual · fuera del coste/h</b>
           </div>
           <p className="muted">
-            Todas las horas de riders se pagan igual. Call de Edelmira, María José
-            y Maribel no entra aquí (van en gastos fijos). Modo{" "}
+            Plus: por cada turno FOOD (mañana y noche aparte), si hay ≥
+            {PRODUCTIVITY_BONUS_THRESHOLD} pedidos ETA se pagan{" "}
+            {EUR(PRODUCTIVITY_BONUS_PER_ORDER)} × todos los pedidos de ese turno
+            (cash fuera de nómina). Call de Edelmira / María José / Maribel no
+            entra en horas. Modo{" "}
             {laborFlatMode ? "plano" : "real (contratadas + extras)"}.
             {laborCost.missingContracts.length
               ? ` Sin ficha de contrato: ${laborCost.missingContracts.join(", ")} (cuentan como extra).`
@@ -3161,6 +3198,20 @@ function App() {
         );
       }
     }
+    const bonus = computeProductivityBonus(
+      quadrantState.quadrants,
+      liveState.data?.riderOrderEtas ?? [],
+      from,
+      to,
+    );
+    for (const shift of bonus.shifts) {
+      if (!shift.bonusEUR) continue;
+      const week = monday(shift.date);
+      nonFoodIdleByWeek.set(
+        week,
+        (nonFoodIdleByWeek.get(week) ?? 0) + shift.bonusEUR,
+      );
+    }
     return allocateRiderCostBySlot(
       quadrantState.quadrants,
       liveState.data?.storeGoHours ?? [],
@@ -3175,6 +3226,7 @@ function App() {
   }, [
     from,
     laborOptions,
+    liveState.data?.riderOrderEtas,
     liveState.data?.storeGoHours,
     quadrantState.quadrants,
     to,
@@ -3401,6 +3453,7 @@ function App() {
               setLaborFlatMode={setLaborFlatMode}
               laborFlatRate={laborFlatRate}
               setLaborFlatRate={setLaborFlatRate}
+              riderOrderEtas={liveState.data?.riderOrderEtas ?? []}
             />
           ) : page === "quadrants" ? (
             <Quadrants

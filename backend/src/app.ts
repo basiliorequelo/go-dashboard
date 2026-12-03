@@ -21,6 +21,7 @@ import {
   ordersHourly,
   ordersByHalfHour,
   quality,
+  riderOrderEtas,
   riderProductivity,
   weeklyStores,
 } from "./repository.js";
@@ -258,6 +259,20 @@ export function createApp(config: AppConfig) {
           409,
         );
       return riderProductivity(config, {
+        ...dateRange(req.query, config.maxRangeDays),
+        cityId: cityId(req.query),
+      });
+    }),
+  );
+  app.get(
+    "/api/riders/order-etas",
+    run(async (req) => {
+      if (config.demoMode)
+        throw new RequestError(
+          "Pedidos por ETA no disponibles en modo demo",
+          409,
+        );
+      return riderOrderEtas(config, {
         ...dateRange(req.query, config.maxRangeDays),
         cityId: cityId(req.query),
       });

@@ -503,6 +503,58 @@ export async function riderProductivity(config: AppConfig, filters: Filters) {
   };
 }
 
+/** Pedidos GO_RIDERS con ETA local para cruzar plus de productividad por turno del cuadrante. */
+export async function riderOrderEtas(config: AppConfig, filters: Filters) {
+  const { schema } = await inspectSchema(config);
+  const parts = orderParts(schema, config);
+  if (
+    !has(schema, "order", "deliveryId") ||
+    !has(schema, "order_delivery", "riderId")
+  )
+    throw new RequestError(
+      "No se ha verificado la relación pedido-repartidor",
+      422,
+    );
+  const eta = need(
+    first(schema, "order", ["eta", "ETA"]),
+    "No se ha verificado order.eta",
+  );
+  const deliveryType = first(schema, "order", ["deliveryType"]);
+  const storeJoin = has(schema, "order", "cityId") ? "" : parts.storeJoin;
+  const typeClause = deliveryType
+    ? `AND o.${quoteId(deliveryType)} = 'GO_RIDERS'`
+    : "";
+  const localEta = `CONVERT_TZ(o.${quoteId(eta)}, '+00:00', 'Europe/Madrid')`;
+  const rows = await select<RowDataPacket[]>(
+    config,
+    `
+    SELECT od.riderId AS riderId,
+      DATE_FORMAT(${localEta}, '%Y-%m-%dT%H:%i:%s') AS etaLocal
+    FROM \`order\` o ${storeJoin}
+      JOIN \`order_delivery\` od ON od.id = o.deliveryId
+    WHERE o.${quoteId(eta)} >= CONVERT_TZ(?, 'Europe/Madrid', '+00:00')
+      AND o.${quoteId(eta)} < CONVERT_TZ(?, 'Europe/Madrid', '+00:00')
+      AND o.${quoteId(parts.status)} IN (${parts.statusMarks})
+      ${parts.cityClause} ${typeClause}
+      AND o.${quoteId(eta)} IS NOT NULL
+      AND od.riderId IS NOT NULL
+    ORDER BY od.riderId, ${localEta}
+    LIMIT 50000`,
+    baseValues(config, filters, parts.cityClause),
+  );
+  return {
+    source: "mysql-live",
+    basis: "eta",
+    quality: {
+      bonusRule: "per-FOOD-shift >=11 orders → 0.40 EUR × orders",
+    },
+    rows: rows.map((row) => ({
+      riderId: Number(row.riderId),
+      etaLocal: String(row.etaLocal),
+    })),
+  };
+}
+
 export async function issues(config: AppConfig, filters: Filters) {
   const { schema } = await inspectSchema(config);
   const parts = orderParts(schema, config);

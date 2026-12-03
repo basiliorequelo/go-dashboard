@@ -65,6 +65,11 @@ export type CashRow = {
   date: string; paymentMethod: string; orders: number; orderTotal: number | null;
   totalPaid: number | null; commission: number; goDeliveryRevenue: number | null;
 };
+export type RiderOrderEtaRow = {
+  riderId: number;
+  etaLocal: string;
+};
+
 export type LiveData = {
   stores: LiveStoreRow[];
   hours: HourRow[];
@@ -72,6 +77,7 @@ export type LiveData = {
   goEtaHours: HourRow[];
   storeGoHours: StoreHourRow[];
   riders: LiveRider[];
+  riderOrderEtas: RiderOrderEtaRow[];
   issues: IssueRow[];
   cash: CashRow[];
   quality: unknown;
@@ -162,6 +168,11 @@ export function useLiveData(
         authToken,
         controller.signal,
       ),
+      get<{ rows: RiderOrderEtaRow[] }>(
+        `/api/riders/order-etas?${new URLSearchParams({ from, to, cityId: "1" }).toString()}`,
+        authToken,
+        controller.signal,
+      ).catch(() => ({ rows: [] as RiderOrderEtaRow[] })),
       get<unknown>("/api/data-quality", authToken, controller.signal),
     ])
       .then(
@@ -174,6 +185,7 @@ export function useLiveData(
           storeHourResult,
           issueResult,
           cashResult,
+          riderOrderEtaResult,
           quality,
         ]) =>
           setState({
@@ -253,6 +265,10 @@ export function useLiveData(
                 orders: Number(row.orders),
                 workedHours: numeric(row.workedHours),
                 ordersPerHour: numeric(row.ordersPerHour),
+              })),
+              riderOrderEtas: (riderOrderEtaResult.rows ?? []).map((row) => ({
+                riderId: Number(row.riderId),
+                etaLocal: String(row.etaLocal).replace(" ", "T").slice(0, 19),
               })),
               issues: issueResult.rows.map((row) => ({
                 ...row,
