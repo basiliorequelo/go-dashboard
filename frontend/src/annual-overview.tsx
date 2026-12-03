@@ -15,12 +15,15 @@ import { computeLaborCost } from "./labor-cost";
 import {
   DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
   PRODUCTIVITY_BONUS_PER_ORDER,
+  PRODUCTIVITY_BONUS_THRESHOLD,
+  computeProductivityBonus,
   prorateMonthlyProductivityBonus,
 } from "./productivity-bonus";
 import {
   DEFAULT_CONTRACTED_RATE,
   DEFAULT_EXTRA_RATE,
 } from "./rider-contracts";
+import type { RiderOrderEtaRow } from "./api";
 
 /** Totales sin céntimos; tarifas (p. ej. 9,91) con `digits = 2` para no redondear a 10 €. */
 const EUR = (value: number, digits = 0) =>
@@ -163,6 +166,7 @@ export function AnnualOverview({
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [rows, setRows] = useState<MonthRow[]>([]);
+  const [orderEtas, setOrderEtas] = useState<RiderOrderEtaRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const presets = useMemo(() => YEAR_PRESETS(), []);
@@ -170,6 +174,7 @@ export function AnnualOverview({
   useEffect(() => {
     if (!live) {
       setRows([]);
+      setOrderEtas([]);
       setError("Activa MySQL real para cargar la visión anual.");
       return;
     }
@@ -177,22 +182,60 @@ export function AnnualOverview({
     const query = new URLSearchParams({ from, to, cityId: "1" });
     setLoading(true);
     setError("");
-    fetch(`/api/overview/monthly?${query}`, {
-      headers: apiHeaders(),
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const body = (await response.json().catch(() => ({}))) as {
-          error?: string;
-          rows?: MonthRow[];
-        };
-        if (!response.ok)
-          throw new Error(body.error || `Error HTTP ${response.status}`);
-        setRows(body.rows ?? []);
-      })
+
+    const monthWindows: { from: string; to: string }[] = [];
+    let cursor = from.slice(0, 7) + "-01";
+    if (cursor < from) {
+      const [y, m] = from.split("-").map(Number);
+      cursor = `${y}-${String(m).padStart(2, "0")}-01`;
+    }
+    while (cursor < to) {
+      const end = monthEndExclusive(cursor);
+      const clipped = clipRange(cursor, end, from, to);
+      if (clipped) monthWindows.push(clipped);
+      cursor = end;
+    }
+
+    const load = async () => {
+      const overviewRes = await fetch(`/api/overview/monthly?${query}`, {
+        headers: apiHeaders(),
+        signal: controller.signal,
+      });
+      const overviewBody = (await overviewRes.json().catch(() => ({}))) as {
+        error?: string;
+        rows?: MonthRow[];
+      };
+      if (!overviewRes.ok)
+        throw new Error(overviewBody.error || `Error HTTP ${overviewRes.status}`);
+      setRows(overviewBody.rows ?? []);
+
+      // ETAs por mes (mismo endpoint que Flota) para el plus real 0,40 €.
+      const etaChunks = await Promise.all(
+        monthWindows.map(async (window) => {
+          const etaQuery = new URLSearchParams({
+            from: window.from,
+            to: window.to,
+            cityId: "1",
+          });
+          const response = await fetch(`/api/riders/order-etas?${etaQuery}`, {
+            headers: apiHeaders(),
+            signal: controller.signal,
+          });
+          if (!response.ok) return [] as RiderOrderEtaRow[];
+          const body = (await response.json().catch(() => ({}))) as {
+            rows?: RiderOrderEtaRow[];
+          };
+          return body.rows ?? [];
+        }),
+      );
+      setOrderEtas(etaChunks.flat());
+    };
+
+    load()
       .catch((cause) => {
         if ((cause as Error).name === "AbortError") return;
         setRows([]);
+        setOrderEtas([]);
         setError(
           cause instanceof Error ? cause.message : "No se pudo cargar el resumen",
         );
@@ -249,7 +292,12 @@ export function AnnualOverview({
             month.from,
             month.to,
           )
-        : 0;
+        : computeProductivityBonus(
+            quadrants,
+            orderEtas,
+            month.from,
+            month.to,
+          ).totalBonusEUR;
       const riderCost = labor.totalCost + bonus;
       const foodHours = foodHoursInRange(quadrants, month.from, month.to);
       const laborHours = labor.totalHours;
@@ -282,6 +330,7 @@ export function AnnualOverview({
     from,
     to,
     quadrants,
+    orderEtas,
     expenseMode,
     monthlyEstimate,
     fixedExpenses,
@@ -298,6 +347,7 @@ export function AnnualOverview({
       orders: sum((row) => row.orders),
       commercial: sum((row) => row.commercial),
       riderCost: sum((row) => row.riderCost),
+      bonus: sum((row) => row.bonus),
       fixed: sum((row) => row.fixed),
       operating: sum((row) => row.operating),
       net: sum((row) => row.net),
@@ -317,11 +367,11 @@ export function AnnualOverview({
       <div className="notice quadrant-help">
         <TrendingUp size={18} />
         <div>
-          Visión agregada por mes (hasta 12 meses). Horas y plus usan los mismos
-          checks que Flota: real = contratadas {EUR(DEFAULT_CONTRACTED_RATE, 2)}/h
-          (con SS) + extras {EUR(DEFAULT_EXTRA_RATE, 2)}/h; plano = Coste/h. Plus
-          fijo mensual prorrateado si está marcado; el plus real por turno
-          (ETA × 0,40 €) se ve en Flota/Restaurantes del rango filtrado. Sin
+          Misma lógica que Flota/Restaurantes según los checks: horas reales
+          (contratadas {EUR(DEFAULT_CONTRACTED_RATE, 2)}/h con SS + extras{" "}
+          {EUR(DEFAULT_EXTRA_RATE, 2)}/h) o plano; plus real (&gt;
+          {PRODUCTIVITY_BONUS_THRESHOLD} ped/turno ×{" "}
+          {EUR(PRODUCTIVITY_BONUS_PER_ORDER, 2)}) o plus fijo mensual. Sin
           Edelmira / María José / Maribel en el coste/h.
         </div>
       </div>
@@ -429,11 +479,11 @@ export function AnnualOverview({
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>
           {laborFlatMode
-            ? `Modo plano (igual que Flota): todas las horas × ${EUR(laborFlatRate, 2)}/h.`
-            : `Modo real (igual que Flota): contratadas ${EUR(DEFAULT_CONTRACTED_RATE, 2)}/h con SS + extras ${EUR(DEFAULT_EXTRA_RATE, 2)}/h sin SS.`}{" "}
+            ? `Horas planas: × ${EUR(laborFlatRate, 2)}/h (FOOD + Amazon + call).`
+            : `Horas reales: contratadas ${EUR(DEFAULT_CONTRACTED_RATE, 2)}/h (SS) + extras ${EUR(DEFAULT_EXTRA_RATE, 2)}/h.`}{" "}
           {productivityBonusFlatMode
-            ? `Plus fijo (igual que Flota): ${EUR(productivityBonusMonthly, 0)}/mes prorrateado al mes.`
-            : `Sin plus fijo: aquí solo horas (el plus real >11×${EUR(PRODUCTIVITY_BONUS_PER_ORDER, 2)}/turno requiere ETA del rango en Flota/Restaurantes).`}
+            ? `Plus fijo: ${EUR(productivityBonusMonthly, 0)}/mes prorrateado.`
+            : `Plus real: ped. >${PRODUCTIVITY_BONUS_THRESHOLD} × ${EUR(PRODUCTIVITY_BONUS_PER_ORDER, 2)}/turno (ETA).`}
         </p>
       </section>
 
@@ -453,12 +503,11 @@ export function AnnualOverview({
               <span>Coste riders (cuadrante)</span>
               <b>{EUR(totals.riderCost)}</b>
               <small>
-                {NUM(totals.laborHours, 1)} h pagadas ·{" "}
-                {laborFlatMode ? "plano" : "real"}
-                {productivityBonusFlatMode
-                  ? ` · plus fijo ${EUR(productivityBonusMonthly)}/mes`
-                  : ""}{" "}
-                · {totals.monthsWithQuadrant}/{months.length} meses
+                {NUM(totals.laborHours, 1)} h ·{" "}
+                {laborFlatMode ? "plano" : "real"} · plus{" "}
+                {EUR(totals.bonus)} (
+                {productivityBonusFlatMode ? "fijo" : "real 0,40"}) ·{" "}
+                {totals.monthsWithQuadrant}/{months.length} meses
               </small>
             </div>
             <div>
