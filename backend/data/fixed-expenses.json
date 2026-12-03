@@ -177,6 +177,17 @@
       "active": true,
       "custom": true,
       "validFrom": "2025-01-01"
+    },
+    {
+      "id": "custom-1796297642764",
+      "name": "Nuevo gasto",
+      "category": "Personalizado",
+      "monthlyAmount": 0,
+      "vatMode": "NONE",
+      "vatRate": 21,
+      "active": true,
+      "custom": true,
+      "validFrom": "2026-01-01"
     }
   ]
 }
