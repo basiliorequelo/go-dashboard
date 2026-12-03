@@ -12,6 +12,10 @@ import {
 import type { FixedExpense } from "./fixed-expenses";
 import { helpFor, InfoTip } from "./info-tip";
 import { computeLaborCost } from "./labor-cost";
+import {
+  DEFAULT_CONTRACTED_RATE,
+  DEFAULT_EXTRA_RATE,
+} from "./rider-contracts";
 
 const EUR = (value: number) =>
   new Intl.NumberFormat("es-ES", {
@@ -20,8 +24,8 @@ const EUR = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
-const NUM = (value: number) =>
-  new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 }).format(value);
+const NUM = (value: number, digits = 0) =>
+  new Intl.NumberFormat("es-ES", { maximumFractionDigits: digits }).format(value);
 
 const MONTH_LABEL = new Intl.DateTimeFormat("es-ES", {
   month: "short",
@@ -51,14 +55,6 @@ function clipRange(from: string, to: string, windowFrom: string, windowTo: strin
   const start = from > windowFrom ? from : windowFrom;
   const end = to < windowTo ? to : windowTo;
   return start < end ? { from: start, to: end } : null;
-}
-
-function riderCostInRange(
-  quadrants: readonly Quadrant[],
-  from: string,
-  to: string,
-) {
-  return computeLaborCost(quadrants, from, to, { mode: "real" }).totalCost;
 }
 
 function isoLocal(value: Date) {
@@ -133,12 +129,20 @@ export function AnnualOverview({
   fixedExpenses,
   expenseMode,
   monthlyEstimate,
+  laborFlatMode,
+  setLaborFlatMode,
+  laborFlatRate,
+  setLaborFlatRate,
 }: {
   live: boolean;
   quadrants: Quadrant[];
   fixedExpenses: FixedExpense[];
   expenseMode: ExpenseMode;
   monthlyEstimate: number;
+  laborFlatMode: boolean;
+  setLaborFlatMode: (value: boolean) => void;
+  laborFlatRate: number;
+  setLaborFlatRate: (value: number) => void;
 }) {
   const initial = defaultAnnualRange();
   const [from, setFrom] = useState(initial.from);
@@ -218,8 +222,15 @@ export function AnnualOverview({
           ? (month.revenue.commission ?? 0) +
             (month.revenue.goDeliveryRevenue ?? 0)
           : 0);
-      const riderCost = riderCostInRange(quadrants, month.from, month.to);
+      const labor = computeLaborCost(quadrants, month.from, month.to, {
+        mode: laborFlatMode ? "flat" : "real",
+        flatRate: laborFlatRate,
+        contractedRate: DEFAULT_CONTRACTED_RATE,
+        extraRate: DEFAULT_EXTRA_RATE,
+      });
+      const riderCost = labor.totalCost;
       const foodHours = foodHoursInRange(quadrants, month.from, month.to);
+      const laborHours = labor.totalHours;
       const fixed = selectedExpenseCost(
         expenseMode,
         monthlyEstimate,
@@ -236,13 +247,24 @@ export function AnnualOverview({
         commercial,
         riderCost,
         foodHours,
+        laborHours,
         fixed,
         operating,
         net,
-        hasQuadrant: foodHours > 0,
+        hasQuadrant: laborHours > 0 || foodHours > 0,
       };
     });
-  }, [rows, from, to, quadrants, expenseMode, monthlyEstimate, fixedExpenses]);
+  }, [
+    rows,
+    from,
+    to,
+    quadrants,
+    expenseMode,
+    monthlyEstimate,
+    fixedExpenses,
+    laborFlatMode,
+    laborFlatRate,
+  ]);
 
   const totals = useMemo(() => {
     const sum = (pick: (row: (typeof months)[number]) => number) =>
@@ -255,6 +277,7 @@ export function AnnualOverview({
       operating: sum((row) => row.operating),
       net: sum((row) => row.net),
       foodHours: sum((row) => row.foodHours),
+      laborHours: sum((row) => row.laborHours),
       monthsWithQuadrant: months.filter((row) => row.hasQuadrant).length,
     };
   }, [months]);
@@ -270,9 +293,9 @@ export function AnnualOverview({
         <TrendingUp size={18} />
         <div>
           Visión agregada por mes (hasta 12 meses). Los ingresos vienen de MySQL;
-          el coste de riders usa horas reales del cuadrante (FOOD + Amazon + call)
-          con tarifas contratadas+SS y extras; los gastos fijos se prorratean.
-          Las horas FOOD* son solo cobertura de comida.
+          el coste de riders usa el mismo modo que Flota (real o plano). Las horas
+          FOOD* son solo cobertura de comida; el coste incluye FOOD + Amazon +
+          call de riders (sin Edelmira / María José / Maribel).
         </div>
       </div>
 
@@ -329,10 +352,35 @@ export function AnnualOverview({
               onChange={(event) => setTo(event.target.value)}
             />
           </label>
+          <label>
+            <span>Coste/h</span>
+            <input
+              className="short"
+              type="number"
+              value={laborFlatRate}
+              min={0}
+              step={0.25}
+              disabled={!laborFlatMode}
+              onChange={(event) => setLaborFlatRate(+event.target.value)}
+            />
+          </label>
+          <label className="labor-flat-check">
+            <input
+              type="checkbox"
+              checked={laborFlatMode}
+              onChange={(event) => setLaborFlatMode(event.target.checked)}
+            />{" "}
+            Coste plano (todas las h × Coste/h)
+          </label>
           <span className="annual-range-hint">
             <CalendarRange size={14} /> {from} → {to}
           </span>
         </div>
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          {laborFlatMode
+            ? `Modo plano compartido con Flota: todas las horas de rider × ${EUR(laborFlatRate)}/h.`
+            : `Modo real compartido con Flota: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h + extras ${EUR(DEFAULT_EXTRA_RATE)}/h.`}
+        </p>
       </section>
 
       {loading ? (
@@ -351,8 +399,9 @@ export function AnnualOverview({
               <span>Coste riders (cuadrante)</span>
               <b>{EUR(totals.riderCost)}</b>
               <small>
-                {NUM(totals.foodHours)} h · {totals.monthsWithQuadrant}/
-                {months.length} meses con cuadrante
+                {NUM(totals.laborHours, 1)} h pagadas ·{" "}
+                {laborFlatMode ? "plano" : "real"} · {totals.monthsWithQuadrant}/
+                {months.length} meses
               </small>
             </div>
             <div>

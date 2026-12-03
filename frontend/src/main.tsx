@@ -3369,6 +3369,10 @@ function App() {
               fixedExpenses={fixedExpenses}
               expenseMode={expenseMode}
               monthlyEstimate={monthlyEstimate}
+              laborFlatMode={laborFlatMode}
+              setLaborFlatMode={setLaborFlatMode}
+              laborFlatRate={laborFlatRate}
+              setLaborFlatRate={setLaborFlatRate}
             />
           ) : page === "stores" ? (
             <Stores

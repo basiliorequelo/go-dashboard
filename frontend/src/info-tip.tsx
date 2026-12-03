@@ -66,7 +66,7 @@ const HELP: Record<string, string> = {
   Período:
     "Filtro global. La fecha inicial está incluida y la fecha final queda excluida de todas las consultas.",
   "Visión anual":
-    "Resumen mensual de hasta 12 meses. Combina ingreso comercial de MySQL con coste de riders de cuadrantes y gastos fijos prorrateados. Es una estimación de beneficio, no una contabilidad cerrada.",
+    "Resumen mensual de hasta 12 meses. El coste de riders usa el mismo modo que Flota (real contratado o plano). Es una estimación de beneficio, no una contabilidad cerrada.",
 };
 
 export function helpFor(label: string) {
