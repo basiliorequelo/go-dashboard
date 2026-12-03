@@ -42,10 +42,12 @@ function orderParts(schema: SchemaMap, config: AppConfig) {
   const statusMarks = config.completedStatuses.map(() => "?").join(",");
   let storeJoin = "";
   let storeSubtotal: string | undefined;
+  let usesOrderStore = false;
   if (
     has(schema, "order_store", "orderId") &&
     has(schema, "order_store", "storeId")
   ) {
+    usesOrderStore = true;
     storeJoin =
       "JOIN `order_store` os ON os.orderId = o.id JOIN `store` s ON s.id = os.storeId";
     if (has(schema, "order_store", "total")) storeSubtotal = "os.total";
@@ -61,7 +63,27 @@ function orderParts(schema: SchemaMap, config: AppConfig) {
     : has(schema, "store", "cityId")
       ? "AND s.cityId = ?"
       : "";
-  return { created, status, statusMarks, storeJoin, cityClause, storeSubtotal };
+  return {
+    created,
+    status,
+    statusMarks,
+    storeJoin,
+    cityClause,
+    storeSubtotal,
+    usesOrderStore,
+  };
+}
+
+/**
+ * Importes a nivel `order` (p. ej. deliveryFee) se repetían N veces con JOIN
+ * order_store multi-tienda. Solo se imputan a la tienda de menor storeId.
+ */
+function oncePerOrderAmount(
+  parts: { usesOrderStore: boolean },
+  amountSql: string,
+) {
+  if (!parts.usesOrderStore) return amountSql;
+  return `CASE WHEN os.storeId = (SELECT MIN(osx.storeId) FROM \`order_store\` osx WHERE osx.orderId = o.id) THEN (${amountSql}) ELSE 0 END`;
 }
 
 function baseValues(config: AppConfig, filters: Filters, cityClause: string) {
@@ -136,11 +158,18 @@ export async function weeklyStores(config: AppConfig, filters: Filters) {
   const subtotalExpr = subtotalValue
     ? `ROUND(SUM(COALESCE(${subtotalValue},0)),2)`
     : "NULL";
-  const feeExpr = fee ? `ROUND(SUM(COALESCE(o.${quoteId(fee)},0)),2)` : "NULL";
-  const goFeeExpr =
+  const feeExpr = fee
+    ? `ROUND(SUM(${oncePerOrderAmount(parts, `COALESCE(o.${quoteId(fee)},0)`)}),2)`
+    : "NULL";
+  const goFeeCase =
     fee && deliveryType
-      ? `ROUND(SUM(CASE WHEN ${typeExpr}='GO_RIDERS' AND COALESCE(${issueType},'') <> 'GO' THEN COALESCE(o.${quoteId(fee)},0) ELSE 0 END),2)`
+      ? oncePerOrderAmount(
+          parts,
+          `CASE WHEN ${typeExpr}='GO_RIDERS' AND COALESCE(${issueType},'') <> 'GO' THEN COALESCE(o.${quoteId(fee)},0) ELSE 0 END`,
+        )
       : "NULL";
+  const goFeeExpr =
+    goFeeCase === "NULL" ? "NULL" : `ROUND(SUM(${goFeeCase}),2)`;
   const selectedRate = rateReady
     ? `CASE
         WHEN ${goOriginExpr} AND ${typeExpr}='GO_RIDERS' THEN rt.managedByGoFee
@@ -159,8 +188,8 @@ export async function weeklyStores(config: AppConfig, filters: Filters) {
       ? "NULL"
       : `ROUND(SUM(${perOrderCommission}),2)`;
   const commercialExpr =
-    perOrderCommission !== "NULL" && fee && deliveryType
-      ? `ROUND(SUM((${perOrderCommission}) + CASE WHEN ${typeExpr}='GO_RIDERS' AND COALESCE(${issueType},'') <> 'GO' THEN COALESCE(o.${quoteId(fee)},0) ELSE 0 END),2)`
+    perOrderCommission !== "NULL" && goFeeCase !== "NULL"
+      ? `ROUND(SUM((${perOrderCommission}) + (${goFeeCase})),2)`
       : "NULL";
   const sumByType = (value: string, type: string) =>
     `ROUND(SUM(CASE WHEN ${typeExpr}='${type}' THEN COALESCE(${value},0) ELSE 0 END),2)`;
@@ -179,15 +208,17 @@ export async function weeklyStores(config: AppConfig, filters: Filters) {
     const expression = `SUM(CASE WHEN ${originCondition} AND ${typeExpr}='${type}' THEN COALESCE(${value},0) ELSE 0 END)`;
     return round ? `ROUND(${expression},2)` : expression;
   };
+  const countDistinctByType = (type: string) =>
+    `COUNT(DISTINCT CASE WHEN ${typeExpr}='${type}' THEN o.id END)`;
   const rows = await select<RowDataPacket[]>(
     config,
     `
     SELECT DATE(DATE_SUB(CONVERT_TZ(o.${quoteId(parts.created)}, '+00:00', 'Europe/Madrid'), INTERVAL WEEKDAY(CONVERT_TZ(o.${quoteId(parts.created)}, '+00:00', 'Europe/Madrid')) DAY)) AS week,
       s.id AS storeId, s.${quoteId(name)} AS name, COUNT(DISTINCT o.id) AS orders,
       ${subtotalExpr} AS subtotal, ${feeExpr} AS deliveryFee, ${goFeeExpr} AS goDeliveryRevenue,
-      SUM(CASE WHEN ${typeExpr}='GO_RIDERS' THEN 1 ELSE 0 END) AS go,
-      SUM(CASE WHEN ${typeExpr}='STORE_RIDERS' THEN 1 ELSE 0 END) AS store,
-      SUM(CASE WHEN ${typeExpr}='PICKUP_IN_STORE' THEN 1 ELSE 0 END) AS pickup,
+      ${countDistinctByType("GO_RIDERS")} AS go,
+      ${countDistinctByType("STORE_RIDERS")} AS store,
+      ${countDistinctByType("PICKUP_IN_STORE")} AS pickup,
       ${subtotalValue ? sumByType(subtotalValue, "GO_RIDERS") : "NULL"} AS subtotalGo,
       ${subtotalValue ? sumByType(subtotalValue, "STORE_RIDERS") : "NULL"} AS subtotalStore,
       ${subtotalValue ? sumByType(subtotalValue, "PICKUP_IN_STORE") : "NULL"} AS subtotalPickup,
@@ -212,7 +243,14 @@ export async function weeklyStores(config: AppConfig, filters: Filters) {
       ${perOrderCommission === "NULL" ? "NULL" : byOriginAndType(perOrderCommission, "STORE", "GO_RIDERS")} AS enteredGoCommission,
       ${perOrderCommission === "NULL" ? "NULL" : byOriginAndType(perOrderCommission, "STORE", "STORE_RIDERS")} AS enteredStoreCommission,
       ${perOrderCommission === "NULL" ? "NULL" : byOriginAndType(perOrderCommission, "STORE", "PICKUP_IN_STORE")} AS enteredPickupCommission,
-      ${fee ? sumByType(`o.${quoteId(fee)}`, "STORE_RIDERS") : "NULL"} AS storeDeliveryFee,
+      ${
+        fee
+          ? sumByType(
+              oncePerOrderAmount(parts, `o.${quoteId(fee)}`),
+              "STORE_RIDERS",
+            )
+          : "NULL"
+      } AS storeDeliveryFee,
       ${rateReady ? "MAX(rt.storeFeeType)" : "NULL"} AS storeFeeType,
       ${rateReady ? "MAX(rt.managedByGoFee)" : "NULL"} AS managementRate,
       ${rateReady && has(schema, "rate", "deliveryGoFee") ? "MAX(rt.deliveryGoFee)" : "NULL"} AS deliveryGoRate,
@@ -233,6 +271,8 @@ export async function weeklyStores(config: AppConfig, filters: Filters) {
       commission: rateReady
         ? "verified-origin-delivery-matrix-and-fee-type"
         : "unavailable-until-rate-columns-verified",
+      orderLevelFees:
+        "once-per-order-via-min-storeId-when-order_store-multiplies-rows",
       cash: "not-reconciled",
       costs: "not-sourced",
     },
@@ -294,13 +334,18 @@ export async function monthlyOverview(config: AppConfig, filters: Filters) {
     perOrderCommission === "NULL"
       ? "NULL"
       : `ROUND(SUM(${perOrderCommission}),2)`;
-  const goFeeExpr =
+  const goFeeCase =
     fee && deliveryType
-      ? `ROUND(SUM(CASE WHEN ${typeExpr}='GO_RIDERS' AND COALESCE(${issueType},'') <> 'GO' THEN COALESCE(o.${quoteId(fee)},0) ELSE 0 END),2)`
+      ? oncePerOrderAmount(
+          parts,
+          `CASE WHEN ${typeExpr}='GO_RIDERS' AND COALESCE(${issueType},'') <> 'GO' THEN COALESCE(o.${quoteId(fee)},0) ELSE 0 END`,
+        )
       : "NULL";
+  const goFeeExpr =
+    goFeeCase === "NULL" ? "NULL" : `ROUND(SUM(${goFeeCase}),2)`;
   const commercialExpr =
-    perOrderCommission !== "NULL" && fee && deliveryType
-      ? `ROUND(SUM((${perOrderCommission}) + CASE WHEN ${typeExpr}='GO_RIDERS' AND COALESCE(${issueType},'') <> 'GO' THEN COALESCE(o.${quoteId(fee)},0) ELSE 0 END),2)`
+    perOrderCommission !== "NULL" && goFeeCase !== "NULL"
+      ? `ROUND(SUM((${perOrderCommission}) + (${goFeeCase})),2)`
       : commissionExpr === "NULL"
         ? "NULL"
         : commissionExpr;
@@ -310,7 +355,7 @@ export async function monthlyOverview(config: AppConfig, filters: Filters) {
     `
     SELECT DATE_FORMAT(${localCreated}, '%Y-%m-01') AS month,
       COUNT(DISTINCT o.id) AS orders,
-      SUM(CASE WHEN ${typeExpr}='GO_RIDERS' THEN 1 ELSE 0 END) AS goOrders,
+      COUNT(DISTINCT CASE WHEN ${typeExpr}='GO_RIDERS' THEN o.id END) AS goOrders,
       ${subtotalValue ? `ROUND(SUM(COALESCE(${subtotalValue},0)),2)` : "NULL"} AS subtotal,
       ${commissionExpr} AS commission,
       ${goFeeExpr} AS goDeliveryRevenue,
@@ -636,14 +681,26 @@ export async function cashActivity(config: AppConfig, filters: Filters) {
   const origin = "(o.userId IS NOT NULL OR o.adminId IS NOT NULL)";
   const type = deliveryType ? `o.${quoteId(deliveryType)}` : "NULL";
   const selectedRate = rateReady ? `CASE WHEN ${origin} AND ${type}='GO_RIDERS' THEN rt.managedByGoFee WHEN ${origin} AND ${type}='STORE_RIDERS' THEN rt.deliveryStoreFee WHEN ${origin} AND ${type}='PICKUP_IN_STORE' THEN rt.pickupInStoreFee WHEN NOT ${origin} AND ${type}='GO_RIDERS' THEN rt.deliveryGoFee ELSE 0 END` : "NULL";
-  const commission = rateReady ? `CASE WHEN rt.storeFeeType='PERCENT' THEN COALESCE(o.${quoteId(subtotal!)},0)*(${selectedRate})/100 WHEN rt.storeFeeType='FIXED' THEN (${selectedRate}) ELSE 0 END` : "0";
+  const commission = rateReady
+    ? oncePerOrderAmount(
+        parts,
+        `CASE WHEN rt.storeFeeType='PERCENT' THEN COALESCE(o.${quoteId(subtotal!)},0)*(${selectedRate})/100 WHEN rt.storeFeeType='FIXED' THEN (${selectedRate}) ELSE 0 END`,
+      )
+    : "0";
+  const goDeliveryCase =
+    deliveryFee && deliveryType
+      ? oncePerOrderAmount(
+          parts,
+          `CASE WHEN ${type}='GO_RIDERS' AND COALESCE(${issueType},'')<>'GO' THEN COALESCE(o.${quoteId(deliveryFee)},0) ELSE 0 END`,
+        )
+      : "NULL";
   const rows = await select<RowDataPacket[]>(config, `
     SELECT DATE(CONVERT_TZ(o.${quoteId(parts.created)}, '+00:00', 'Europe/Madrid')) AS date,
       COALESCE(o.${quoteId(payment)}, 'SIN_INFORMAR') AS paymentMethod, COUNT(DISTINCT o.id) AS orders,
-      ${total ? `ROUND(SUM(COALESCE(o.${quoteId(total)},0)),2)` : "NULL"} AS orderTotal,
-      ${totalPaid ? `ROUND(SUM(COALESCE(o.${quoteId(totalPaid)},0)),2)` : "NULL"} AS totalPaid,
+      ${total ? `ROUND(SUM(${oncePerOrderAmount(parts, `COALESCE(o.${quoteId(total)},0)`)}),2)` : "NULL"} AS orderTotal,
+      ${totalPaid ? `ROUND(SUM(${oncePerOrderAmount(parts, `COALESCE(o.${quoteId(totalPaid)},0)`)}),2)` : "NULL"} AS totalPaid,
       ROUND(SUM(${commission}),2) AS commission,
-      ${deliveryFee && deliveryType ? `ROUND(SUM(CASE WHEN ${type}='GO_RIDERS' AND COALESCE(${issueType},'')<>'GO' THEN COALESCE(o.${quoteId(deliveryFee)},0) ELSE 0 END),2)` : "NULL"} AS goDeliveryRevenue
+      ${goDeliveryCase === "NULL" ? "NULL" : `ROUND(SUM(${goDeliveryCase}),2)`} AS goDeliveryRevenue
     FROM \`order\` o ${parts.storeJoin} ${rateJoin} ${issueJoin}
     WHERE o.${quoteId(parts.created)} >= CONVERT_TZ(?, 'Europe/Madrid', '+00:00')
       AND o.${quoteId(parts.created)} < CONVERT_TZ(?, 'Europe/Madrid', '+00:00')

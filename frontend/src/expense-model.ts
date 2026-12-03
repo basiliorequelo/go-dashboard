@@ -34,14 +34,37 @@ const PERSONNEL_EXPENSE_IDS = new Set([
   "custom-programadores",
 ]);
 
+/** Call center en fijos: única fuente (activar/importe en la rejilla). Sin hardcode 1.500. */
+const CALL_CENTER_FIXED_IDS = new Set([
+  "custom-edelmira",
+  "custom-maria-jose",
+  "custom-maribel",
+]);
+
+function activeExpenseNetMonthly(expense: FixedExpense) {
+  const amount = Math.max(0, Number(expense.monthlyAmount) || 0);
+  const rate = Math.max(0, Number(expense.vatRate) || 0) / 100;
+  return expense.vatMode === "INCLUDED" ? amount / (1 + rate) : amount;
+}
+
 export function personnelMonthlyCost(expenses: readonly FixedExpense[]) {
   return expenses
     .filter((expense) => expense.active && PERSONNEL_EXPENSE_IDS.has(expense.id))
-    .reduce((total, expense) => {
-      const amount = Math.max(0, Number(expense.monthlyAmount) || 0);
-      const rate = Math.max(0, Number(expense.vatRate) || 0) / 100;
-      return total + (expense.vatMode === "INCLUDED" ? amount / (1 + rate) : amount);
-    }, 0);
+    .reduce((total, expense) => total + activeExpenseNetMonthly(expense), 0);
+}
+
+export function callCenterFixedMonthly(expenses: readonly FixedExpense[]) {
+  const active = expenses.filter(
+    (expense) => expense.active && CALL_CENTER_FIXED_IDS.has(expense.id),
+  );
+  return {
+    monthly: active.reduce(
+      (total, expense) => total + activeExpenseNetMonthly(expense),
+      0,
+    ),
+    names: active.map((expense) => expense.name),
+    count: active.length,
+  };
 }
 
 const nextDate = (date: string) => {

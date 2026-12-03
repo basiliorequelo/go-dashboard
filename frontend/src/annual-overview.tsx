@@ -22,6 +22,7 @@ import {
 import {
   DEFAULT_CONTRACTED_RATE,
   DEFAULT_EXTRA_RATE,
+  LABOR_RATE_SIMULATION_NOTE,
 } from "./rider-contracts";
 import type { RiderOrderEtaRow } from "./api";
 
@@ -274,12 +275,11 @@ export function AnnualOverview({
       cursor = end;
     }
     return filled.map((month) => {
+      const commission = month.revenue?.commission ?? 0;
+      const goDeliveryRevenue = month.revenue?.goDeliveryRevenue ?? 0;
       const commercial =
         month.revenue?.commercialRevenueGO ??
-        (month.revenue
-          ? (month.revenue.commission ?? 0) +
-            (month.revenue.goDeliveryRevenue ?? 0)
-          : 0);
+        commission + goDeliveryRevenue;
       const labor = computeLaborCost(quadrants, month.from, month.to, {
         mode: laborFlatMode ? "flat" : "real",
         flatRate: laborFlatRate,
@@ -314,6 +314,8 @@ export function AnnualOverview({
         ...month,
         orders: month.revenue?.orders ?? 0,
         goOrders: month.revenue?.goOrders ?? 0,
+        commission,
+        goDeliveryRevenue,
         commercial,
         riderCost,
         bonus,
@@ -345,6 +347,8 @@ export function AnnualOverview({
       months.reduce((total, row) => total + pick(row), 0);
     return {
       orders: sum((row) => row.orders),
+      commission: sum((row) => row.commission),
+      goDeliveryRevenue: sum((row) => row.goDeliveryRevenue),
       commercial: sum((row) => row.commercial),
       riderCost: sum((row) => row.riderCost),
       bonus: sum((row) => row.bonus),
@@ -367,12 +371,10 @@ export function AnnualOverview({
       <div className="notice quadrant-help">
         <TrendingUp size={18} />
         <div>
-          Misma lógica que Flota/Restaurantes según los checks: horas reales
-          (contratadas {EUR(DEFAULT_CONTRACTED_RATE, 2)}/h con SS + extras{" "}
-          {EUR(DEFAULT_EXTRA_RATE, 2)}/h) o plano; plus real (&gt;
-          {PRODUCTIVITY_BONUS_THRESHOLD} ped/turno ×{" "}
-          {EUR(PRODUCTIVITY_BONUS_PER_ORDER, 2)}) o plus fijo mensual. Sin
-          Edelmira / María José / Maribel en el coste/h.
+          Misma lógica que Flota/Restaurantes: ingreso = comisión + envío
+          GO_RIDERS; coste laboral unificado del cuadrante (FOOD + Amazon +
+          call) + plus; fijos de la rejilla. Tarifas: {LABOR_RATE_SIMULATION_NOTE}{" "}
+          Call center solo en gastos fijos (no en €/h).
         </div>
       </div>
 
@@ -479,8 +481,8 @@ export function AnnualOverview({
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>
           {laborFlatMode
-            ? `Horas planas: × ${EUR(laborFlatRate, 2)}/h (FOOD + Amazon + call).`
-            : `Horas reales: contratadas ${EUR(DEFAULT_CONTRACTED_RATE, 2)}/h (SS) + extras ${EUR(DEFAULT_EXTRA_RATE, 2)}/h.`}{" "}
+            ? `Horas planas: × ${EUR(laborFlatRate, 2)}/h (cuadrante completo).`
+            : `Horas reales: ${LABOR_RATE_SIMULATION_NOTE}`}{" "}
           {productivityBonusFlatMode
             ? `Plus fijo: ${EUR(productivityBonusMonthly, 0)}/mes prorrateado.`
             : `Plus real: ped. >${PRODUCTIVITY_BONUS_THRESHOLD} × ${EUR(PRODUCTIVITY_BONUS_PER_ORDER, 2)}/turno (ETA).`}
@@ -495,15 +497,28 @@ export function AnnualOverview({
         <>
           <div className="kpis annual-kpis">
             <div>
-              <span>Ingreso comercial GO</span>
-              <b>{EUR(totals.commercial)}</b>
-              <small>{NUM(totals.orders)} pedidos</small>
+              <span>Comisiones GO</span>
+              <b>{EUR(totals.commission)}</b>
+              <small>Matriz tarifa × modalidad</small>
             </div>
             <div>
-              <span>Coste riders (cuadrante)</span>
+              <span>Ingresos envío GO_RIDERS</span>
+              <b>{EUR(totals.goDeliveryRevenue)}</b>
+              <small>Sin STORE_RIDERS ni incidencia GO</small>
+            </div>
+            <div>
+              <span>Ingreso comercial GO</span>
+              <b>{EUR(totals.commercial)}</b>
+              <small>
+                {EUR(totals.commission)} + {EUR(totals.goDeliveryRevenue)} ·{" "}
+                {NUM(totals.orders)} pedidos
+              </small>
+            </div>
+            <div>
+              <span>Coste laboral riders</span>
               <b>{EUR(totals.riderCost)}</b>
               <small>
-                {NUM(totals.laborHours, 1)} h ·{" "}
+                {NUM(totals.laborHours, 1)} h cuadrante ·{" "}
                 {laborFlatMode ? "plano" : "real"} · plus{" "}
                 {EUR(totals.bonus)} (
                 {productivityBonusFlatMode ? "fijo" : "real 0,40"}) ·{" "}
@@ -574,7 +589,10 @@ export function AnnualOverview({
             <div className="panelhead">
               <div>
                 <h2>Detalle por mes</h2>
-                <span>Beneficio aproximado = ingreso − riders − fijos</span>
+                <span>
+                  Misma fórmula que Restaurantes: comisión + envío GO − coste
+                  laboral − fijos
+                </span>
               </div>
             </div>
             <div className="tablewrap">
@@ -583,9 +601,11 @@ export function AnnualOverview({
                   <tr>
                     <th>Mes</th>
                     <th>Pedidos</th>
+                    <th>Comisión</th>
+                    <th>Envío GO</th>
                     <th>Ingreso GO</th>
-                    <th>Horas FOOD*</th>
-                    <th>Coste riders</th>
+                    <th>Horas cuadrante</th>
+                    <th>Coste laboral</th>
                     <th>Fijos</th>
                     <th>Margen op.</th>
                     <th>Neto aprox.</th>
@@ -598,11 +618,11 @@ export function AnnualOverview({
                         <span className="shop">{month.label}</span>
                       </td>
                       <td>{NUM(month.orders)}</td>
+                      <td>{EUR(month.commission)}</td>
+                      <td>{EUR(month.goDeliveryRevenue)}</td>
                       <td>{EUR(month.commercial)}</td>
                       <td>
-                        {month.hasQuadrant
-                          ? NUM(month.foodHours)
-                          : "—"}
+                        {month.hasQuadrant ? NUM(month.laborHours, 1) : "—"}
                       </td>
                       <td>
                         {month.hasQuadrant ? EUR(month.riderCost) : "—"}
@@ -621,8 +641,10 @@ export function AnnualOverview({
                   <tr>
                     <td>Total</td>
                     <td>{NUM(totals.orders)}</td>
+                    <td>{EUR(totals.commission)}</td>
+                    <td>{EUR(totals.goDeliveryRevenue)}</td>
                     <td>{EUR(totals.commercial)}</td>
-                    <td>{NUM(totals.foodHours)}</td>
+                    <td>{NUM(totals.laborHours, 1)}</td>
                     <td>{EUR(totals.riderCost)}</td>
                     <td>{EUR(totals.fixed)}</td>
                     <td>{EUR(totals.operating)}</td>

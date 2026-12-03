@@ -26,7 +26,7 @@ const HELP: Record<string, string> = {
   "Plus productividad":
     "Por defecto real: por rider y turno FOOD, max(0, pedidos ETA − 11) × 0,40 €. Con “Plus fijo mensual” se aplica una media editable (p. ej. 200 €/mes) prorrateada al rango. Entra en el coste laboral de Restaurantes.",
   "Coste laboral riders":
-    "Mismo modo que Flota: horas reales (contratadas+SS y extras) o plano; más plus real 0,40 € o fijo mensual según el check activo.",
+    "Coste unificado del cuadrante (FOOD + Amazon + call) + plus. Simulación 7,50/9,91 €/h frente a cash ~6,80 €/h. Call center fijo solo en la rejilla de gastos.",
   "Coste/reparto":
     "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":
@@ -36,7 +36,7 @@ const HELP: Record<string, string> = {
   "Lectura de productividad":
     "La productividad bruta depende de la demanda disponible. Debe interpretarse junto al mapa de cobertura y no aisladamente.",
   "Actividades y costes":
-    "Desglosa horas por actividad; el coste usa la misma lógica (contratadas/extras o plana) porque todas se pagan igual.",
+    "Un solo coste laboral del cuadrante + plus. Sin desglose FOOD/CALL en la lectura de margen; call center fijo solo en gastos configurables.",
   "Registrar paquetes":
     "Registro manual guardado en este navegador. No modifica MySQL ni se sincroniza automáticamente con otros equipos.",
   Paquetes:
@@ -57,7 +57,7 @@ const HELP: Record<string, string> = {
   Amazon:
     "Ingreso calculado a partir del registro manual de paquetes del navegador.",
   "Call center fijo":
-    "Suma mensual de Edelmira, María José y Maribel. Sus horas de call del cuadrante no entran en el coste/h de riders.",
+    "Importe neto de Edelmira / María José / Maribel activos en la rejilla de gastos fijos. Se activan, desactivan o editan ahí; no hay hardcode. Fuera del €/h del cuadrante.",
   Disponible: "Fuentes y cálculos que ya están conectados o implementados.",
   "Pendiente de conciliación":
     "Métricas que no deben considerarse definitivas hasta verificar sus fuentes económicas.",
@@ -70,7 +70,11 @@ const HELP: Record<string, string> = {
   Período:
     "Filtro global. La fecha inicial está incluida y la fecha final queda excluida de todas las consultas.",
   "Visión anual":
-    "Resumen mensual de hasta 12 meses con la misma lógica que Flota: horas reales (9,91 €/h + SS y extras 7,50 €/h) o plano; plus real (>11×0,40 €) o fijo mensual según checks. Estimación, no contabilidad cerrada.",
+    "Misma lógica que Restaurantes a más rango: comisión + envío GO − coste laboral unificado − fijos. Tarifas laborales de simulación 7,50/9,91 €/h (cash ~6,80). Estimación, no contabilidad cerrada.",
+  "Comisiones GO":
+    "Comisión reconocida con la matriz origen × modalidad y la tarifa actual de la tienda.",
+  "Ingresos envío GO_RIDERS":
+    "Delivery fee solo si reparte GO_RIDERS y la incidencia no es GO. No entra el envío de STORE_RIDERS.",
 };
 
 export function helpFor(label: string) {

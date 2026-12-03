@@ -1,7 +1,18 @@
 /** Horas contratadas/semana por nombre normalizado + alias del cuadrante. */
 
-export const DEFAULT_CONTRACTED_RATE = 9.91; // 7,50 + SS ~32,07%
+/**
+ * Cash operativo declarado por dirección (no calculado en código).
+ * El dashboard sigue simulando con 7,50 / 9,91; ver docs/GLOSARIO_METRICAS.md.
+ */
+export const CASH_HOURLY_RATE = 6.8;
+
+/** Simulación dashboard: 7,50 €/h + SS ~32 % ≈ 9,91 €/h contratadas. No es nómina cash. */
+export const DEFAULT_CONTRACTED_RATE = 9.91;
+/** Simulación dashboard: extras / cash-like sin SS. Cash real ~6,80 €/h. */
 export const DEFAULT_EXTRA_RATE = 7.5;
+
+export const LABOR_RATE_SIMULATION_NOTE =
+  `Simulación ${DEFAULT_EXTRA_RATE.toFixed(2).replace(".", ",")} / ${DEFAULT_CONTRACTED_RATE.toFixed(2).replace(".", ",")} €/h (ctr+SS); cash operativo ~${CASH_HOURLY_RATE.toFixed(2).replace(".", ",")} €/h.`;
 
 const ALIASES: Record<string, string> = {
   adrian: "adrian meliton rodriguez",

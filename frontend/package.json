@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
+    "sync:glossary": "cp ../docs/GLOSARIO_METRICAS.md public/glosario.md",
+    "build": "npm run sync:glossary && tsc -b && vite build",
     "test": "vitest run",
     "preview": "vite preview"
   },

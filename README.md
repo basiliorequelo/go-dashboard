@@ -86,5 +86,5 @@ Se añade visualización de subtotal, deliveryFee TOTAL y comisión histórica s
 - Flota conserva los 2.914 pedidos y las 63 filas semanales de riders de la vista previa v0.8 mediante `tools/extract-v08-data.mjs`.
 - Amazon permite registro local por fecha, filtrado por rango y exportación CSV a 0,80 €/paquete sin IVA.
 - Incidencias aplica la exclusión del delivery fee cuando la responsabilidad es GO; el detalle histórico real queda pendiente de datos por pedido.
-- El call center de Edelmira y María José se presenta como fijo bruto mensual de 1.500 €, separado de riders y de otras actividades.
+- Call center (Edelmira / María José / Maribel, etc.): solo vía gastos fijos configurables (activar/importe); excluidas del €/h del cuadrante.
 - `npm test` valida reglas económicas y el modelo de navegación; `npm run build` compila frontend y backend.

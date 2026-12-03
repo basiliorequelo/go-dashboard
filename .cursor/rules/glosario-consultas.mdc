@@ -1,0 +1,20 @@
+---
+description: Consultas sobre métricas, tarifas, margen y cuadrante — leer el glosario primero
+alwaysApply: true
+---
+
+# Consultas al glosario GO Direction
+
+Ante dudas de **cómo se calcula** una cifra del dashboard (ingresos GO, delivery,
+comisiones, coste laboral, extras sin SS, 6,80 vs 7,50/9,91, fijos, call center,
+margen, plus, W48, rotación/finiquitos):
+
+1. Leer primero `docs/GLOSARIO_METRICAS.md` (misma copia en
+   `frontend/public/glosario.md` para la UI).
+2. Responder en español, breve y citando la regla del glosario.
+3. Solo abrir código (`labor-cost.ts`, `repository.ts`, etc.) si el glosario no
+   basta o hay contradicción.
+4. No inventar importes. Etiquetar simulación vs cash vs dato de dirección.
+5. No proponer OpenAI API dentro de la app (vetado por coste).
+
+La vista **Ayuda / Glosario** del dashboard es lo que ve un tercero sin Cursor.

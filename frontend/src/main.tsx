@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AlertTriangle,
+  BookOpen,
   Boxes,
   CalendarDays,
   CalendarRange,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { AnnualOverview } from "./annual-overview";
 import "./annual-overview.css";
+import { GlossaryView } from "./glossary-view";
 import history from "./demo-history.json";
 import fleetJson from "./fleet-demo.json";
 import quadrant38 from "./quadrant-week-38.json";
@@ -56,6 +58,7 @@ import {
 import {
   DEFAULT_CONTRACTED_RATE,
   DEFAULT_EXTRA_RATE,
+  LABOR_RATE_SIMULATION_NOTE,
   isExcludedFromHourlyLabor,
 } from "./rider-contracts";
 import {
@@ -83,6 +86,7 @@ import {
 import { SettingsView } from "./settings";
 import {
   REAL_MONTHLY_AVERAGE,
+  callCenterFixedMonthly,
   personnelMonthlyCost,
   prorateMonthlyTotal,
   selectedExpenseCost,
@@ -97,7 +101,8 @@ type Page =
   | "amazon"
   | "issues"
   | "cash"
-  | "settings";
+  | "settings"
+  | "help";
 type StoreRow = {
   week: string;
   storeId: number;
@@ -271,6 +276,8 @@ const PAGE_HELP: Record<Page, string> = {
   cash: "Visualiza la actividad de cobro registrada por día y método, separando PAY_IN_STORE y los importes pendientes de conciliación bancaria.",
   settings:
     "Elige entre una estimación mensual global basada en gastos reales o el detalle configurable. Solo se aplica un método y se prorratea por los días del período.",
+  help:
+    "Glosario de métricas para resolver dudas de cálculo sin salir del panel. Incluye tarifas, horas, margen, fijos y rotación.",
 };
 const fleetWeek = (d: string) =>
     d <= "2026-09-13" ? 37 : d <= "2026-09-20" ? 38 : 39,
@@ -841,13 +848,13 @@ function Stores({
             <span>
               <MetricHelpLabel
                 label="Coste laboral riders"
-                help="Mismo modo que Flota: horas reales (contratadas+SS y extras sin SS) o coste plano; más plus de productividad real (ped.>11×0,40 €) o fijo mensual si está marcado. FOOD se imputa a franjas; Amazon/call/plus quedan como idle."
+                help={`Coste unificado del cuadrante (FOOD + Amazon + call) + plus. ${LABOR_RATE_SIMULATION_NOTE} Misma lógica que Flota/Anual. Call center fijo (Edelmira/MJ/Maribel) solo en gastos fijos.`}
               />
               <b className="cost-value">− {EUR(scopedCost.scheduledCost)}</b>
               <em>
                 {laborFlatMode
                   ? `Plano ${EUR(laborFlatRate)}/h`
-                  : "Real (ctr+SS + extras)"}{" "}
+                  : "Real (simulación ctr+SS + extras)"}{" "}
                 {EUR(periodLaborCost)}
                 {productivityBonusFlatMode
                   ? ` + plus fijo ${EUR(productivityBonusMonthly)}/mes → ${EUR(periodProductivityBonus)}`
@@ -860,8 +867,8 @@ function Stores({
               <MetricHelpLabel
                 label="Gastos globales fijos"
                 help={expenseMode === "historical-average"
-                  ? `Estimación basada en ${EUR(monthlyEstimate)} al mes de gastos reales más ${EUR(personnelMonthlyCost(fixedExpenses))} de personal fijo configurado. Se prorratea por los días del período; los riders se descuentan aparte mediante sus horas FOOD.`
-                  : "Coste neto de los conceptos activos configurados, prorrateado día a día según los días reales de cada mes y sus fechas de vigencia. El IVA deducible permanece separado."}
+                  ? `Estimación basada en ${EUR(monthlyEstimate)} al mes de gastos reales más ${EUR(personnelMonthlyCost(fixedExpenses))} de personal fijo configurado. Se prorratea por los días del período; el coste laboral del cuadrante se descuenta aparte.`
+                  : "Coste neto de los conceptos activos (incl. call center si están activos), prorrateado día a día. El IVA deducible permanece separado."}
               />
               <b className="cost-value">− {EUR(scopedFixedCost)}</b>
               <em>
@@ -1758,8 +1765,8 @@ function Fleet({
       const netMargin = operatingMargin - reportFixedCost;
       const reportGeneratedAt = new Date().toISOString();
       const costModeLabel = laborFlatMode
-        ? `Coste plano ${laborFlatRate} EUR/h · todas las horas`
-        : `Contratadas ${DEFAULT_CONTRACTED_RATE} EUR/h + extras ${DEFAULT_EXTRA_RATE} EUR/h`;
+        ? `Coste plano ${laborFlatRate} EUR/h · cuadrante completo`
+        : LABOR_RATE_SIMULATION_NOTE;
       const summary = table(
         ["Métrica", "Valor", "Unidad", "Calidad / definición"],
         [
@@ -1945,14 +1952,14 @@ function Fleet({
         ["Presión elevada", "Carga superior a 4,5; validar retrasos e incidencias."],
         ["Ahorro orientativo", "Escenario a 3,5 pedidos/h manteniendo al menos 1 rider equivalente; no recomendación automática."],
         ["Ingreso comercial GO", "Comisión más delivery fee reconocido para GO."],
-        ["Margen operativo", "Ingreso comercial GO menos coste FOOD completo."],
+        ["Margen operativo", "Ingreso comercial GO menos coste laboral del cuadrante."],
         ["Margen neto aproximado", "Margen operativo menos los gastos globales prorrateados según el método seleccionado."],
         ["Limitaciones", "ETA no es entrega real; tarifas sin snapshot histórico; gastos y cuadrantes son manuales."],
       ];
       const analysisGuide: ExcelValue[][] = [
         [1, "Validar datos", "Comprobar rango, cuadrantes completos, pedidos sin cobertura y riders sin mapeo antes de recomendar."],
         [2, "Separar hechos de hipótesis", "Indicar qué conclusión procede de datos y cuál requiere validación operativa."],
-        [3, "Analizar rentabilidad", "Explicar ingreso comercial, coste FOOD, gastos fijos, margen operativo y margen neto aproximado por separado."],
+        [3, "Analizar rentabilidad", "Explicar ingreso comercial, coste laboral unificado, gastos fijos, margen operativo y margen neto aproximado por separado."],
         [4, "Analizar capacidad", "Priorizar patrones repetidos en Detalle_diario; no concluir solo con la media agregada por día de semana."],
         [5, "Proteger servicio", "No reducir una franja si existen pedidos sin cobertura, presión elevada próxima, retrasos o incidencias sin revisar."],
         [6, "Revisar cuadrante", "Proponer primero ajustes de inicio, fin y solapes; cuantificar horas e impacto económico sin aplicar cambios automáticamente."],
@@ -2204,8 +2211,8 @@ function Fleet({
         </div>
         <p className="muted" style={{ margin: "8px 0 0" }}>
           {laborFlatMode
-            ? `Modo plano: ${NUM(totalLaborHours, 1)} h × ${EUR(laborFlatRate)}/h (FOOD + Amazon + call).`
-            : `Modo real: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h (con SS) + extras ${EUR(DEFAULT_EXTRA_RATE)}/h · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}{" "}
+            ? `Modo plano: ${NUM(totalLaborHours, 1)} h × ${EUR(laborFlatRate)}/h (cuadrante completo).`
+            : `Modo real: ${LABOR_RATE_SIMULATION_NOTE} · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}{" "}
           {productivityBonusFlatMode
             ? `Plus fijo aplicado: ${EUR(productivityBonusMonthly)}/mes → ${EUR(fleetBonus)} en el rango.`
             : `Plus real aplicado: ${EUR(fleetBonusReal)}${
@@ -2758,25 +2765,7 @@ function Fleet({
         </Panel>
         <Panel title="Actividades y costes">
           <div className="summaryline">
-            <span>Comida GO</span>
-            <b>
-              {NUM(food, 1)} h · {EUR(food * effectiveRate)}
-            </b>
-          </div>
-          <div className="summaryline">
-            <span>Amazon (misma tarifa)</span>
-            <b>
-              {NUM(amazon, 1)} h · {EUR(amazon * effectiveRate)}
-            </b>
-          </div>
-          <div className="summaryline">
-            <span>Call center</span>
-            <b>
-              {NUM(call, 1)} h · {EUR(call * effectiveRate)}
-            </b>
-          </div>
-          <div className="summaryline">
-            <span>Total horas riders</span>
+            <span>Coste laboral riders (cuadrante)</span>
             <b>
               {NUM(totalLaborHours, 1)} h · {EUR(baseLaborCost)}
             </b>
@@ -2797,21 +2786,20 @@ function Fleet({
             </b>
           </div>
           <div className="summaryline">
-            <span>Total flota (horas + plus)</span>
+            <span>Total coste laboral</span>
             <b>{EUR(fleetCost)}</b>
           </div>
           <div className="summaryline">
-            <span>Edelmira + María José (+ Maribel)</span>
-            <b>Fijo mensual · fuera del coste/h</b>
+            <span>Call center (Edelmira / MJ / Maribel)</span>
+            <b>Solo en gastos fijos · fuera del €/h</b>
           </div>
           <p className="muted">
-            Plus real: por turno FOOD (mañana/noche aparte), pedidos por encima
-            de {PRODUCTIVITY_BONUS_THRESHOLD} × {EUR(PRODUCTIVITY_BONUS_PER_ORDER)}{" "}
-            (cash). El check “Plus fijo mensual” aplica una media (p. ej.{" "}
-            {EUR(DEFAULT_PRODUCTIVITY_BONUS_MONTHLY)}/mes, rango típico 150–250)
-            prorrateada al período. Call de Edelmira / María José / Maribel no
-            entra en horas. Modo{" "}
-            {laborFlatMode ? "plano" : "real (contratadas + extras)"}.
+            Un solo coste laboral del cuadrante (sin desglose FOOD/CALL en
+            margen). {LABOR_RATE_SIMULATION_NOTE} Plus real: ped. &gt;
+            {PRODUCTIVITY_BONUS_THRESHOLD} × {EUR(PRODUCTIVITY_BONUS_PER_ORDER)}{" "}
+            /turno; o fijo ~{EUR(DEFAULT_PRODUCTIVITY_BONUS_MONTHLY)}/mes si
+            activas el check. Modo{" "}
+            {laborFlatMode ? "plano" : "real (simulación contratadas + extras)"}.
             {laborCost.missingContracts.length
               ? ` Sin ficha de contrato: ${laborCost.missingContracts.join(", ")} (cuentan como extra).`
               : ""}
@@ -3067,7 +3055,14 @@ function Issues({ rows }: { rows: IssueRow[] }) {
     </>
   );
 }
-function Summary({ amazon }: { amazon: number }) {
+function Summary({
+  amazon,
+  fixedExpenses,
+}: {
+  amazon: number;
+  fixedExpenses: FixedExpense[];
+}) {
+  const callCenter = callCenterFixedMonthly(fixedExpenses);
   return (
     <>
       <Kpis
@@ -3083,7 +3078,13 @@ function Summary({ amazon }: { amazon: number }) {
             isLiveView ? "Según tarifa y modalidad" : "Tarifas por validar",
           ],
           ["Amazon", EUR(amazonRevenue(amazon)), amazon + " paquetes locales"],
-          ["Call center fijo", EUR(1500), "Bruto mensual · 2 personas"],
+          [
+            "Call center fijo",
+            callCenter.count ? EUR(callCenter.monthly) : "—",
+            callCenter.count
+              ? `Rejilla fijos · ${callCenter.names.join(", ")}`
+              : "Ninguno activo en gastos fijos",
+          ],
         ]}
       />
       <div className="twocol">
@@ -3453,9 +3454,10 @@ function App() {
       ["issues", "Incidencias", <Boxes />],
       ["cash", "Caja y cobros", <WalletCards />],
       ["settings", "Configuración", <SettingsIcon />],
+      ["help", "Ayuda / Glosario", <BookOpen />],
     ],
     title = nav.find((x) => x[0] === page)![1];
-  const showGlobalRange = page !== "annual";
+  const showGlobalRange = page !== "annual" && page !== "help";
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -3618,8 +3620,10 @@ function App() {
               onExpenseModeChange={setExpenseMode}
               onMonthlyEstimateChange={setMonthlyEstimate}
             />
+          ) : page === "help" ? (
+            <GlossaryView />
           ) : (
-            <Summary amazon={amazon} />
+            <Summary amazon={amazon} fixedExpenses={fixedExpenses} />
           )}
           <footer>
             GO Direction · Aplicación local · Sin API antigua · Sin OpenAI API ·{" "}

@@ -1,0 +1,141 @@
+.glossary-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.glossary-intro-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.glossary-intro-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.glossary-intro-head p {
+  margin: 0;
+  color: #667289;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.glossary-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d9deea;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #f7f8fc;
+}
+
+.glossary-search input {
+  border: 0;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  font: inherit;
+  color: #1c2540;
+}
+
+.glossary-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.glossary-toc h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #8b96aa;
+}
+
+.glossary-toc nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.glossary-toc a {
+  color: #3d4a63;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.glossary-toc a:hover {
+  color: #187d77;
+}
+
+.glossary-content h2 {
+  margin: 22px 0 10px;
+  font-size: 20px;
+  color: #1c2540;
+  scroll-margin-top: 16px;
+}
+
+.glossary-content h2:first-child {
+  margin-top: 0;
+}
+
+.glossary-content h3 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  color: #2a3550;
+  scroll-margin-top: 16px;
+}
+
+.glossary-content p {
+  margin: 0 0 10px;
+  color: #3d4a63;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.glossary-li {
+  margin: 0 0 6px 18px;
+  color: #3d4a63;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.glossary-content code,
+.glossary-table code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: #eef1f8;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.glossary-code {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: #101828;
+  color: #e8eefc;
+  border-radius: 10px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.glossary-table {
+  margin-bottom: 14px;
+}
+
+@media (max-width: 900px) {
+  .glossary-body {
+    grid-template-columns: 1fr;
+  }
+
+  .glossary-toc {
+    position: static;
+  }
+}

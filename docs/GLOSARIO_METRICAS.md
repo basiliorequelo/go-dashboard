@@ -4,6 +4,10 @@ Este documento es la referencia funcional de GO Direction. Su finalidad es que
 cualquier cifra del dashboard pueda reconstruirse y que un cambio de código no
 altere silenciosamente una regla de negocio.
 
+**En el panel:** menú **Ayuda / Glosario** (copia servida desde
+`frontend/public/glosario.md`; al hacer `npm run build` se sincroniza desde este
+archivo). Un tercero con acceso al dashboard puede consultarlo sin Cursor.
+
 ## Convenciones generales
 
 - Los intervalos son semiabiertos: `desde` está incluido y `hasta` está
@@ -99,34 +103,193 @@ separados.
 
 No equivale a caja cobrada ni a beneficio neto.
 
-## Horas FOOD del cuadrante
+## Horas del cuadrante
 
-Suma del solapamiento exacto de todos los turnos con actividad `FOOD` dentro del
-intervalo. Amazon y call center quedan excluidos. Los turnos pueden empezar o
-terminar a mitad de hora y pueden cruzar medianoche.
+Fuente: turnos del JSON de cuadrante (`shiftHours` = fin − inicio, puede cruzar
+medianoche). Se excluyen días marcados como sin servicio.
 
-## Coste FOOD del cuadrante
+### Qué entra en el coste laboral
 
-Para cada turno:
+En el **margen** (Flota / Restaurantes / Anual) el coste laboral es **unificado**:
+todas las horas billables de riders (`FOOD` + `Amazon` + `call` de riders)
+cuentan igual. No hay una línea de margen “solo FOOD” frente a “solo CALL”.
 
-`horas FOOD × hourlyCost del cuadrante`
+Las horas de **Edelmira / María José / Maribel** no entran en el €/h: su coste
+sale **solo** de la rejilla de gastos fijos (activar / importe).
 
-Actualmente es un coste operativo estimado; no es una nómina conciliada.
+Para mapas de cobertura y productividad se siguen usando horas `FOOD` (capacidad
+de reparto), pero eso no redefine el coste laboral del margen.
+
+### Cómo se valoran las horas (modo real, por defecto)
+
+Código: `frontend/src/labor-cost.ts` + fichas en `rider-contracts.ts`.
+
+Por rider y semana solapada con el rango:
+
+1. `horas totales` = suma de turnos billables del rider en el rango.
+2. `horas contratadas del tramo` = `CTP_semanal × (días_solape / 7)`.
+3. Reparto:
+   - `horas contratadas = min(horas totales, horas contratadas del tramo)`
+   - `horas extra = max(0, horas totales − horas contratadas del tramo)`
+4. Coste:
+   - contratadas × **9,91 €/h** (simulación: 7,50 + SS ~32 %)
+   - extras × **7,50 €/h** (**sin SS**: modelo de pago en metálico / cash-like)
+
+**Sí: las extras se tienen en cuenta y se pagan sin coste de SS** en el modo
+real. Con CTP bajos (2–8 h/semana) casi todo el cuadrante cae en extras.
+
+Si el rider **no tiene ficha de contrato**, todas sus horas cuentan como extra
+(7,50 €/h).
+
+### Tarifas: simulación vs cash
+
+Fuente ampliada: informe
+`Coste_Real_Cuadrante_W48_Ahora_vs_Convenio.pdf` (Escritorio; semana 48 ·
+23–29 nov 2026 · Utrera / Top Innova). Documento orientativo; no sustituye
+nómina ni gestoría.
+
+| Concepto | Dashboard / PDF (simulación) | Referencia operativa |
+| --- | --- | --- |
+| Extra / metálico (sin SS) | **7,50 €/h** | **6,80 €/h** |
+| Contratada + SS | **9,91 €/h** (= 7,50 + 2,41) | ≈ **8,98 €/h** (= 6,80 × 1,3207) si se alineara |
+| Convenio Sevilla Nivel 4 (bruto) | **10,66 €/h** | — |
+| Convenio + SS | **14,08 €/h** (= 10,66 + 3,42) | — |
+
+#### De dónde sale cada cifra (como en el PDF)
+
+**6,80 €/h (cash operativo)**  
+**No se calcula en el dashboard.** Dirección declaró que la hora que se paga
+hoy **no es 7,50 sino 6,80**. El PDF y el glosario lo usan como referencia; las
+tablas de simulación **no se recalcularon** a 6,80. Si se valorase a 6,80, el
+bloque metálico bajaría ~**10,7 %** respecto a las cifras a 7,50.
+
+**7,50 €/h (simulación)**  
+Base bruta del modelo teórico «ahora» (dashboard y PDF). Se conserva a
+propósito para comparar escenarios sin mezclar cash y simulación.
+
+**2,41 €/h SS (simulación actual)**  
+`32,07 %` del bruto 7,50. Incluye, a efectos del informe: CC + MEI +
+desempleo + FOGASA + FP + AT/EP (Orden cotización 2025 + AT/EP CNAE 56
+1,50 %; contratos indefinidos). Solo aplica a horas **dentro del CTP**.
+
+**9,91 €/h contratada (simulación)**  
+`7,50 + 2,41 = 9,91` (= `7,50 × 1,3207`).
+
+**10,66 €/h convenio**  
+Hostelería Sevilla 2025–2028, **Nivel 4 Rider**; `salario anual ÷ 1.800 h/año`
+(16 mensualidades equivalentes).
+
+**3,42 €/h SS convenio**  
+`32,07 %` de 10,66.
+
+**14,08 €/h contratada convenio**  
+`10,66 + 3,42 = 14,08`.
+
+**Extras en el PDF (ambos escenarios)**  
+Siempre **7,50 €/h metálico sin SS** en la simulación (también si se pasa a
+convenio: solo sube el bloque contratado). Cash real declarado: 6,80.
+
+Fórmulas del PDF (simulación 7,50):
+
+```
+ahora     = h_SS×7,50 + h_SS×2,41 + h_extra×7,50
+convenio  = h_SS×10,66 + h_SS×3,42 + h_extra×7,50
+```
+
+con `h_SS = min(W, C)` y `h_extra = max(0, W − C)` (`W` = horas trabajadas,
+`C` = CTP semanal). Fuente CTP: plantilla / vida laboral; Manuel Ayala
+asimilado a Adrián Melitón = **2 h/semana**.
+
+### Caso de referencia: cuadrante semana 48 (simulación 7,50)
+
+Totales del PDF (todas las horas del cuadrante, no solo FOOD):
+
+| Bloque | Horas | Bruto € | SS € | Extra metálico € | Total € |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Actual — contratadas | 68 | 510,00 | 163,56 | — | 673,56 |
+| Actual — extras | 269,25 | — | 0 | 2.019,38 | 2.019,38 |
+| **Total actual** | **337,25** | **510,00** | **163,56** | **2.019,38** | **2.692,93** |
+| Convenio — contratadas | 68 | 724,70 | 232,41 | — | 957,11 |
+| Convenio — extras | 269,25 | — | 0 | 2.019,38 | 2.019,38 |
+| **Total convenio** | **337,25** | **724,70** | **232,41** | **2.019,38** | **2.976,49** |
+
+- Diferencia al pasar a convenio: **+283,56 €** (solo bloque contratado).
+- Media simulación: actual **~7,98 €/h** · convenio **~8,83 €/h**.
+- Casi todas las horas son extra (269,25 de 337,25) por CTP bajos.
+
+### Rotación, bajas voluntarias y finiquitos
+
+Indicación de dirección: ~**95 %** de las bajas son **voluntarias** → no hay
+indemnización de despido; sí hay **finiquito** (sobre todo vacaciones no
+disfrutadas según CTP, y pagas extras proporcionales si no iban ya en el
+precio/hora).
+
+| Concepto al salir | ¿Baja voluntaria? | Notas |
+| --- | --- | --- |
+| Días trabajados del mes | Sí | Salario hasta el último día |
+| Vacaciones no disfrutadas | Sí (obligatorio) | 30 días/año prorrateados según jornada contratada |
+| Pagas extras proporcionales | Sí* | *Solo si no iban ya prorrateadas en nómina / €/h |
+| Horas extras u otros adeudos | Sí | Lo pendiente |
+| Indemnización despido (20/33 días) | No | Solo en despido |
+
+Hipótesis numérica del finiquito en el PDF: bruto ref. **7,50 €/h** ×
+`(CTP × 40)`; vacaciones 30 días/año; 2 pagas extras proporcionales. Si el
+cash es 6,80 o las pagas ya van en el €/h, el finiquito real sería algo menor.
+
+Volumen (vidas laborales CCC):
+
+| Indicador | 2025 | 2026 ene–oct |
+| --- | ---: | ---: |
+| Bajas | 21 | 25 |
+| Duración mediana del que se va | 96 días | 39 días |
+| Salidas ≤ 30 días | 3 (14 %) | 10 (40 %) |
+| Salidas ≤ 90 días | 10 (48 %) | 19 (76 %) |
+| h/sem medias al salir | 7,6 h | 4,5 h |
+
+Coste estimado (95 % voluntarias → solo liquidación):
+
+| Concepto | 2025 | 2026 ene–oct | 2026 anualizado |
+| --- | ---: | ---: | ---: |
+| Finiquitos (vacaciones + pagas) | 6.215 € | 3.077 € | 3.692 € |
+| Media por baja | ~296 € | ~123 € | — |
+| Escenario mixto 95 % vol. + 5 % despido objetivo | 6.292 € | 3.113 € | 3.735 € |
+
+Referencia masa salarial tipo ~**46.357 €/año** (orden de magnitud: plantilla ×
+horas × 7,50 + SS): finiquitos 2025 ≈ **13,4 %**; 2026 anualizado ≈ **8,0 %**.
+
+**Conclusión del PDF:** hay que liquidar vacaciones según CTP, pero sin
+indemnización en ~95 % de casos. El peso fuerte sigue en la **hora del
+cuadrante**; la rotación duele más por cobertura, formación y gestión que por
+el finiquito. En 2026 la media por baja baja porque salen con menos CTP y
+menos antigüedad.
+
+Fuentes del informe: cuadrante `2026-W48.json`; CTP `workers.json` / vida
+laboral; convenio Hostelería Sevilla Nivel 4; SS Orden 2025 + AT/EP CNAE 56;
+rotación VIDA LABORAL CCC 2025 y 2026 (ene–oct).
+
+### Modo plano
+
+Si activas el check de coste plano: `todas las horas × tarifa plana` (sin
+separar contratadas/extras).
+
+### Plus de productividad
+
+Se suma al coste laboral:
+
+- **Real:** por turno FOOD, `max(0, pedidos_ETA − 11) × 0,40 €`.
+- **Fijo mensual:** media editable (p. ej. 200 €/mes) prorrateada al rango.
 
 ## Coste de riders imputado a un restaurante
 
-La imputación se realiza por fecha y hora operativa, no mediante una prorrata
-semanal global:
+La imputación a tienda usa sobre todo capacidad `FOOD` por franja ETA (para no
+cargar Amazon/call a un local). El bloque de **rentabilidad del período** carga
+el **coste laboral completo** (cuadrante + plus) + fijos.
 
 1. Se divide cada turno `FOOD` entre las horas de reloj que solapa.
-2. En cada franja se calcula `horas rider activas × coste/hora`.
-3. MySQL aporta los pedidos `GO_RIDERS` de cada restaurante agrupados por hora
-   local de `order.ETA`.
-4. El coste de la franja se reparte proporcionalmente a los pedidos de cada
-   restaurante en esa misma franja.
-5. Se suman todas las participaciones del restaurante.
-
-Para un restaurante `R` y una franja `F`:
+2. En cada franja: `horas rider × tarifa efectiva (blended del modo activo)`.
+3. MySQL aporta pedidos `GO_RIDERS` por restaurante y hora local de `order.ETA`.
+4. El coste de la franja se reparte proporcional a pedidos de cada restaurante.
+5. Se suman las participaciones del restaurante.
 
 `coste imputado(R,F) = coste riders(F) × pedidos GO(R,F) / pedidos GO totales(F)`
 
@@ -134,24 +297,16 @@ No se imputan costes a `STORE_RIDERS` ni a `PICKUP_IN_STORE`.
 
 ## Horas equivalentes imputadas
 
-Participación del restaurante en las horas de capacidad compartida:
-
 `horas equivalentes(R,F) = horas rider(F) × pedidos GO(R,F) / pedidos GO totales(F)`
 
-No significa que un rider haya trabajado exclusivamente para ese restaurante.
-Se muestra para que el coste imputado sea auditable.
+No significa que un rider haya trabajado solo para ese restaurante.
 
-## Capacidad sin pedidos GO
+## Capacidad sin pedidos GO (idle)
 
-Coste de las franjas del cuadrante que tienen horas `FOOD`, pero ningún pedido
-`GO_RIDERS` asociado por ETA:
+Franjas con horas de capacidad pero sin pedidos `GO_RIDERS` por ETA. Ese coste
+queda como idle de flota, no se fuerza a un restaurante concreto.
 
-`capacidad ociosa = coste FOOD programado − coste imputado a restaurantes`
-
-Este coste permanece como coste general de flota. No se carga artificialmente
-a un restaurante. La reconciliación debe cumplir:
-
-`coste FOOD = coste imputado + capacidad sin pedidos GO`
+En rentabilidad del período: `coste laboral = imputado + idle (+ plus)`.
 
 ## Margen operativo estimado por restaurante
 
@@ -161,81 +316,54 @@ a un restaurante. La reconciliación debe cumplir:
 
 `margen operativo estimado / ingreso comercial GO × 100`
 
-Mide qué porcentaje del ingreso comercial permanece después del coste de riders
-imputado. No se calcula sobre el subtotal del restaurante y no representa
-beneficio neto.
+Solo se publica con ≥ 10 entregas `GO_RIDERS` imputadas; si no, `Muestra
+insuficiente`. Es estimado (ETA, capacidad compartida, cuadrante incompleto).
+No es beneficio neto.
 
-Para evitar falsa precisión, el dashboard solo publica margen y porcentaje
-cuando el restaurante tiene al menos 10 entregas `GO_RIDERS` imputadas en el
-período. Con una muestra menor se conserva el coste bruto en la exportación para
-auditoría, pero la rentabilidad aparece como `Muestra insuficiente`. Un margen
-negativo con 10 o más entregas no se oculta: puede señalar un problema real de
-tarifa, demanda o cobertura.
+### Margen operativo / neto del período (Restaurantes = Anual)
 
-Es estimado porque:
-
-- utiliza ETA y no una entrega real confirmada;
-- reparte capacidad compartida mediante número de pedidos;
-- no incorpora todavía todos los costes, impuestos, descuentos, reembolsos o
-  liquidaciones;
-- depende de que el cuadrante de la semana esté completo y sea correcto.
-
-No debe denominarse beneficio neto.
-
-### Margen operativo total del período
-
-`ingreso comercial GO de todos los restaurantes − coste FOOD completo`
-
-Este KPI sí descuenta la capacidad sin pedidos. Por eso puede ser inferior a la
-suma de los márgenes mostrados por restaurante, donde la capacidad ociosa no se
-atribuye arbitrariamente a ningún local.
+```
+Ingreso = comisión + envío GO_RIDERS
+Coste laboral = horas cuadrante (FOOD+Amazon+call riders) + plus
+Fijos = gastos fijos netos prorrateados
+Margen neto ≈ Ingreso − Coste laboral − Fijos
+```
 
 ## Productividad de rider
 
-`pedidos GO_RIDERS asignados al rider / horas FOOD del rider`
+`pedidos GO_RIDERS asignados / horas FOOD del rider`
 
-Debe interpretarse junto con demanda y cobertura. Un rider puede tener una
-productividad menor por trabajar en horas de poca demanda; la cifra aislada no
-mide completamente su rendimiento individual.
+Interpretar con demanda y cobertura; no usar sola para ranking punitivo.
 
 ## Pedidos por hora de cobertura
 
-En una franja:
-
-`pedidos GO_RIDERS / suma de horas FOOD solapadas`
-
-Ejemplo: dos riders presentes durante una hora aportan dos horas de cobertura.
-Ocho pedidos en esa franja equivalen a `4 pedidos/hora de cobertura`.
+`pedidos GO_RIDERS / suma de horas FOOD solapadas` en la franja.
 
 ### Ahorro potencial de capacidad
 
 `horas prudentes revisables × coste por hora`
 
-El mapa de capacidad utiliza siempre pedidos por ETA, aunque el gráfico comercial
-esté mostrando `created`. El escenario prudente conserva al menos un rider
-equivalente por franja observada y dimensiona el resto a 3,5 pedidos por
-hora-rider. También se muestra, por transparencia, el techo matemático a 4
-pedidos/h. Ninguna de las dos cifras es una recomendación automática: antes
-deben comprobarse recurrencia, esperas, distancias, incidencias y servicio.
+Escenario prudente: ≥ 1 rider equivalente y resto a ~3,5 ped/h-rider. No es
+recomendación automática.
 
 ## Coste por pedido de flota
 
-`coste FOOD del período / pedidos GO_RIDERS del período`
+`coste laboral del período / pedidos GO_RIDERS del período`
 
-Es una media de red y no el coste exacto de cada entrega.
+Media de red, no coste exacto de cada entrega.
 
 ## Amazon
 
-- Paquetes: registro manual guardado en el navegador.
+- Paquetes: registro manual en el navegador.
 - Ingreso sin IVA: `paquetes × 0,80 €`.
-- Las horas Amazon permanecen separadas de `FOOD`.
-- El margen Amazon continúa no disponible hasta conciliar sus costes exclusivos.
+- Las **horas** Amazon de riders entran en el **mismo** coste laboral del margen.
+- El margen Amazon aislado sigue no disponible hasta conciliar costes exclusivos.
 
 ## Personal fijo de call center
 
-Edelmira y María José se mantienen como costes manuales separados de 750 €
-brutos mensuales cada una. No se presentan como nómina real ni se mezclan con
-horas FOOD o Amazon.
+Única fuente: conceptos activos en la **rejilla de gastos fijos** (Edelmira,
+María José, Maribel, etc.: activar / desactivar / editar importe). No hay
+hardcode de 1.500 € en el Resumen. Sus horas de cuadrante no entran en el €/h.
 
 ## Gastos fijos mensuales
 
