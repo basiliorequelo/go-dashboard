@@ -47,6 +47,16 @@ import {
   allocateRiderCostBySlot,
   type CostAllocationResult,
 } from "./cost-allocation";
+import {
+  blendedRateByWeek,
+  computeLaborCost,
+  type LaborCostMode,
+} from "./labor-cost";
+import {
+  DEFAULT_CONTRACTED_RATE,
+  DEFAULT_EXTRA_RATE,
+  isExcludedFromHourlyLabor,
+} from "./rider-contracts";
 import "./live.css";
 import "./finance.css";
 import "./staffing-plan.css";
@@ -791,8 +801,8 @@ function Stores({
             </span>
             <span>
               <MetricHelpLabel
-                label="Coste cuadrante FOOD"
-                help="Todas las horas del cuadrante marcadas como FOOD multiplicadas por el coste/hora configurado. Incluye capacidad utilizada y capacidad sin pedidos."
+                label="Coste laboral riders"
+                help="Coste del cuadrante (FOOD + Amazon + call): modo real con horas contratadas+SS y extras, o coste plano si está activado en Flota. La parte FOOD se imputa a franjas; el resto queda como idle."
               />
               <b className="cost-value">− {EUR(scopedCost.scheduledCost)}</b>
               <em>{EUR(scopedCost.allocatedCost)} imputado + {EUR(scopedCost.idleCost)} sin pedidos</em>
@@ -823,7 +833,7 @@ function Stores({
             </span>
             <small>
               Período: {analysisFrom} → {analysisTo} (fecha final excluida) · Método: {expenseMode === "historical-average" ? "referencia real + personal fijo" : "detalle configurable"}.{" "}
-              Fórmula: comisiones + ingresos de envío GO_RIDERS − coste FOOD − gastos globales fijos.
+              Fórmula: comisiones + ingresos de envío GO_RIDERS − coste laboral riders − gastos globales fijos.
             </small>
           </div>
         </div>
@@ -1239,6 +1249,10 @@ function Fleet({
   fixedCostForPeriod,
   expenseMode,
   monthlyEstimate,
+  laborFlatMode,
+  setLaborFlatMode,
+  laborFlatRate,
+  setLaborFlatRate,
 }: {
   from: string;
   to: string;
@@ -1250,6 +1264,10 @@ function Fleet({
   fixedCostForPeriod: number;
   expenseMode: ExpenseMode;
   monthlyEstimate: number;
+  laborFlatMode: boolean;
+  setLaborFlatMode: (value: boolean) => void;
+  laborFlatRate: number;
+  setLaborFlatRate: (value: number) => void;
 }) {
   const [weeks, setWeeks] = useState([37, 38, 39]),
     [dow, setDow] = useState("all"),
@@ -1259,7 +1277,6 @@ function Fleet({
     ),
     [selectedHeat, setSelectedHeat] = useState({ day: 0, hour: 14 }),
     [ascending, setAscending] = useState(false),
-    [cost, setCost] = useState(11),
     [primaryWeek, setPrimaryWeek] = useState("all"),
     [comparisonEnabled, setComparisonEnabled] = useState(false),
     [compareFrom, setCompareFrom] = useState(shiftIso(from, -7)),
@@ -1505,13 +1522,57 @@ function Fleet({
               : "Presión elevada. Revisa retrasos e incidencias y valora escalonar o reforzar si el patrón es recurrente.";
   const foodHoursInRange = (rangeFrom: string, rangeTo: string) =>
     quadrantFoodHoursInRange(quadrants, rangeFrom, rangeTo);
+  const laborOptions = {
+    mode: (laborFlatMode ? "flat" : "real") as LaborCostMode,
+    flatRate: laborFlatRate,
+    contractedRate: DEFAULT_CONTRACTED_RATE,
+    extraRate: DEFAULT_EXTRA_RATE,
+  };
+  const laborCost = computeLaborCost(
+    quadrants,
+    analysisFrom,
+    analysisTo,
+    laborOptions,
+  );
+  const laborCostByRider = new Map(
+    laborCost.riders.map((row) => [normalizeName(row.rider), row]),
+  );
+  const riderLaborCost = (riderName: string, foodHours: number, auxHours: number) => {
+    const row = laborCostByRider.get(normalizeName(riderName));
+    if (row) return row.totalCost;
+    const hours = foodHours + auxHours;
+    if (laborFlatMode) return hours * laborFlatRate;
+    return hours * laborCost.blendedRate;
+  };
+  const effectiveRate =
+    laborCost.blendedRate > 0
+      ? laborCost.blendedRate
+      : laborFlatMode
+        ? laborFlatRate
+        : DEFAULT_CONTRACTED_RATE;
   const food = isLiveView
       ? foodHoursInRange(analysisFrom, analysisTo)
       : sum(source, (x) => x.food),
-    amazon = sum(source, (x) => x.amazon),
-    call = sum(source, (x) => x.call ?? 0),
+    amazon = isLiveView
+      ? computeLaborCost(quadrants, analysisFrom, analysisTo, {
+          ...laborOptions,
+          activities: ["AMAZON"],
+        }).totalHours
+      : sum(source, (x) => x.amazon),
+    call = isLiveView
+      ? computeLaborCost(quadrants, analysisFrom, analysisTo, {
+          ...laborOptions,
+          activities: ["CALL_CENTER"],
+        }).totalHours
+      : sum(source, (x) => x.call ?? 0),
+    totalLaborHours = isLiveView
+      ? laborCost.totalHours
+      : food + amazon + call,
+    fleetCost = isLiveView
+      ? laborCost.totalCost
+      : totalLaborHours * effectiveRate,
     riderOrders = sum(source, (x) => x.orders),
-    hasQuadrant = food + amazon + call > 0,
+    hasQuadrant = totalLaborHours > 0 || food + amazon + call > 0,
     ranked = [...riders].sort((a, b) => {
       const av = metric === "orders" ? a.orders : (a.rate ?? -1),
         bv = metric === "orders" ? b.orders : (b.rate ?? -1);
@@ -1527,9 +1588,11 @@ function Fleet({
       : 0,
     mostEfficient = [...visualRiders]
       .filter((rider) => rider.orders > 0)
-      .sort(
-        (a, b) => (a.food * cost) / a.orders - (b.food * cost) / b.orders,
-      )[0];
+      .sort((a, b) => {
+        const aCost = riderLaborCost(a.name, a.food, a.amazon + (a.call ?? 0));
+        const bCost = riderLaborCost(b.name, b.food, b.amazon + (b.call ?? 0));
+        return aCost / a.orders - bCost / b.orders;
+      })[0];
   const primaryOrders = fleetOrderPool.filter((order) =>
       isInRange(order[0], analysisFrom, analysisTo),
     ).length,
@@ -1603,32 +1666,37 @@ function Fleet({
         periodStores,
         (row) => row.commission + (row.goDeliveryRevenue ?? 0),
       );
-      const fleetCost = food * cost;
-      const operatingMargin = commercialRevenue - fleetCost;
+      const reportFleetCost = fleetCost;
+      const operatingMargin = commercialRevenue - reportFleetCost;
       const reportFixedCost = selectedExpenseCost(
         expenseMode, monthlyEstimate, fixedExpenses, analysisFrom, analysisTo,
       ).net;
       const netMargin = operatingMargin - reportFixedCost;
       const reportGeneratedAt = new Date().toISOString();
+      const costModeLabel = laborFlatMode
+        ? `Coste plano ${laborFlatRate} EUR/h · todas las horas`
+        : `Contratadas ${DEFAULT_CONTRACTED_RATE} EUR/h + extras ${DEFAULT_EXTRA_RATE} EUR/h`;
       const summary = table(
         ["Métrica", "Valor", "Unidad", "Calidad / definición"],
         [
           ["Fecha inicial", analysisFrom, "fecha", "Incluida"],
           ["Fecha final", analysisTo, "fecha", "Excluida"],
           ["Generado", reportGeneratedAt, "UTC", "Momento de exportación"],
+          ["Modo coste laboral", laborFlatMode ? "plano" : "real contratado", "modo", costModeLabel],
           ["Pedidos GO_RIDERS", primaryOrders, "pedidos", "MySQL completados"],
+          ["Horas totales pagadas", totalLaborHours, "horas", "FOOD + Amazon + call"],
           ["Horas FOOD", food, "horas", "Cuadrantes cargados"],
           ["Productividad global", food ? primaryOrders / food : 0, "pedidos/rider-h", "Pedidos GO ÷ horas FOOD"],
-          ["Coste FOOD", fleetCost, "EUR", `Horas FOOD × ${cost} EUR/h`],
-          ["Coste por pedido", primaryOrders ? fleetCost / primaryOrders : 0, "EUR/pedido", "Coste FOOD ÷ pedidos GO"],
+          ["Coste laboral", reportFleetCost, "EUR", costModeLabel],
+          ["Coste por pedido", primaryOrders ? reportFleetCost / primaryOrders : 0, "EUR/pedido", "Coste laboral ÷ pedidos GO"],
           ["Ingreso comercial GO", commercialRevenue, "EUR", "Comisión + delivery fee GO"],
-          ["Margen operativo", operatingMargin, "EUR", "Ingreso comercial GO − coste FOOD completo"],
+          ["Margen operativo", operatingMargin, "EUR", "Ingreso comercial GO − coste laboral"],
           ["Gastos globales prorrateados", reportFixedCost, "EUR", expenseMode === "historical-average" ? `Referencia real ${monthlyEstimate} EUR/mes + personal fijo ${personnelMonthlyCost(fixedExpenses)} EUR/mes` : "Detalle configurable por días reales y vigencia"],
           ["Margen neto aproximado", netMargin, "EUR", "Margen operativo − gastos globales"],
           ["Franjas baja utilización", lowUtilization.length, "franjas", "ETA; carga inferior a 2,5"],
           ["Horas revisables prudentes", reviewableHours, "horas", "Mínimo 1 rider equivalente y objetivo 3,5"],
-          ["Ahorro orientativo", reviewableHours * cost, "EUR", "No es ahorro garantizado"],
-          ["Techo matemático", theoreticalReviewableHours * cost, "EUR", "Objetivo 4 sin buffer operativo"],
+          ["Ahorro orientativo", reviewableHours * effectiveRate, "EUR", "No es ahorro garantizado"],
+          ["Techo matemático", theoreticalReviewableHours * effectiveRate, "EUR", "Objetivo 4 sin buffer operativo"],
           ["Franjas con presión", highPressure.length, "franjas", "Carga superior a 4,5"],
           ["Pedidos sin cobertura FOOD", sum(uncovered, (slot) => slot.orders), "pedidos", "ETA sin horas FOOD registradas"],
         ],
@@ -1667,7 +1735,7 @@ function Fleet({
         return [
           slot.day + 1, DAYS[slot.day], slot.hour, slot.observed, slot.orders,
           slot.coverage, slot.load ?? "", status, prudentHours,
-          prudentHours * cost,
+          prudentHours * effectiveRate,
         ];
       });
       const etaOrderCounts = new Map<string, number>();
@@ -1735,11 +1803,18 @@ function Fleet({
           ]);
         }
       }
-      const riderRows: ExcelValue[][] = riders.map((rider) => [
-        rider.name, rider.orders, rider.food, rider.amazon, rider.call,
-        rider.rate ?? "", rider.food * cost,
-        rider.orders ? (rider.food * cost) / rider.orders : "",
-      ]);
+      const riderRows: ExcelValue[][] = riders.map((rider) => {
+        const riderCost = riderLaborCost(
+          rider.name,
+          rider.food,
+          rider.amazon + (rider.call ?? 0),
+        );
+        return [
+          rider.name, rider.orders, rider.food, rider.amazon, rider.call,
+          rider.rate ?? "", riderCost,
+          rider.orders ? riderCost / rider.orders : "",
+        ];
+      });
       const shiftRows: ExcelValue[][] = quadrants.flatMap((quadrant) =>
         billableShifts(quadrant)
           .filter(
@@ -1749,8 +1824,8 @@ function Fleet({
           .map((shift) => [
             quadrant.year, quadrant.week, quadrant.source, shift.date,
             shift.start, shift.endDate, shift.end, shift.riderName,
-            shift.activity, shiftHours(shift), quadrant.hourlyCost,
-            shift.activity === "FOOD" ? shiftHours(shift) * quadrant.hourlyCost : 0,
+            shift.activity, shiftHours(shift), effectiveRate,
+            shiftHours(shift) * effectiveRate,
           ]),
       );
       const expenseRows: ExcelValue[][] = fixedExpenses.map((expense) => {
@@ -1994,11 +2069,25 @@ function Fleet({
             <input
               className="short"
               type="number"
-              value={cost}
+              value={laborFlatRate}
               min="0"
               step=".25"
-              onChange={(e) => setCost(+e.target.value)}
+              disabled={!laborFlatMode}
+              onChange={(e) => setLaborFlatRate(+e.target.value)}
+              title={
+                laborFlatMode
+                  ? "Tarifa plana aplicada a todas las horas"
+                  : "Activa el coste plano para editar esta tarifa"
+              }
             />
+          </label>
+          <label className="labor-flat-check">
+            <input
+              type="checkbox"
+              checked={laborFlatMode}
+              onChange={(e) => setLaborFlatMode(e.target.checked)}
+            />{" "}
+            Coste plano (todas las h × Coste/h)
           </label>
           <button
             className="btn primary"
@@ -2009,6 +2098,11 @@ function Fleet({
             {exportingReport ? "Generando Excel…" : "Descargar informe Excel"}
           </button>
         </div>
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          {laborFlatMode
+            ? `Modo plano: ${NUM(totalLaborHours, 1)} h × ${EUR(laborFlatRate)}/h (FOOD + Amazon + call).`
+            : `Modo real: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h (con SS) + extras ${EUR(DEFAULT_EXTRA_RATE)}/h · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}
+        </p>
       </Panel>
       <Kpis
         x={[
@@ -2020,23 +2114,23 @@ function Fleet({
               : "Hora local estimada de entrega",
           ],
           [
-            "Horas comida",
-            hasQuadrant ? NUM(food, 1) + " h" : "—",
+            "Horas totales",
+            hasQuadrant ? NUM(totalLaborHours, 1) + " h" : "—",
             hasQuadrant
-              ? primaryWeek === "all"
-                ? "Rango seleccionado"
-                : "Semana seleccionada"
+              ? `FOOD ${NUM(food, 1)} · Amazon ${NUM(amazon, 1)} · Call ${NUM(call, 1)}`
               : "Cuadrante no disponible",
           ],
           [
             "Coste estimado",
-            hasQuadrant ? EUR(food * cost) : "—",
-            `Supuesto ${EUR(cost)}/h`,
+            hasQuadrant ? EUR(fleetCost) : "—",
+            laborFlatMode
+              ? `Plano ${EUR(laborFlatRate)}/h`
+              : `Efectivo ${EUR(effectiveRate)}/h`,
           ],
           [
             "Coste/reparto",
-            hasQuadrant && riderOrders ? EUR((food * cost) / riderOrders) : "—",
-            "Solo pedidos asignados a riders · estimado",
+            hasQuadrant && riderOrders ? EUR(fleetCost / riderOrders) : "—",
+            "Pedidos asignados a riders · todas las horas",
           ],
         ]}
       />
@@ -2109,14 +2203,24 @@ function Fleet({
                       <div>
                         <span>Coste estimado</span>
                         <strong>
-                          {range.hours ? EUR(range.hours * cost) : "—"}
+                          {range.hours
+                            ? EUR(
+                                range.key === "primary"
+                                  ? fleetCost
+                                  : range.hours * effectiveRate,
+                              )
+                            : "—"}
                         </strong>
                       </div>
                       <div>
                         <span>Coste/pedido</span>
                         <strong>
                           {range.orders && range.hours
-                            ? EUR((range.hours * cost) / range.orders)
+                            ? EUR(
+                                (range.key === "primary"
+                                  ? fleetCost
+                                  : range.hours * effectiveRate) / range.orders,
+                              )
                             : "—"}
                         </strong>
                       </div>
@@ -2208,10 +2312,11 @@ function Fleet({
               {NUM(reviewableHours, 1)} h en escenario prudente
             </small>
             <em>
-              Ahorro orientativo: {EUR(reviewableHours * cost)}
+              Ahorro orientativo: {EUR(reviewableHours * effectiveRate)}
             </em>
             <small>
-              Techo matemático a 4 ped/h: {EUR(theoreticalReviewableHours * cost)}
+              Techo matemático a 4 ped/h:{" "}
+              {EUR(theoreticalReviewableHours * effectiveRate)}
             </small>
           </div>
           <div className="healthy">
@@ -2296,7 +2401,7 @@ function Fleet({
           </div>
           <div>
             <span>Coste planificado</span>
-            <strong>{EUR(selectedCoverage * cost)}</strong>
+            <strong>{EUR(selectedCoverage * effectiveRate)}</strong>
           </div>
         </div>
         <div className="capacity-reading">
@@ -2437,7 +2542,13 @@ function Fleet({
               <strong>{mostEfficient?.name ?? "—"}</strong>
               <small>
                 {mostEfficient
-                  ? EUR((mostEfficient.food * cost) / mostEfficient.orders)
+                  ? EUR(
+                      riderLaborCost(
+                        mostEfficient.name,
+                        mostEfficient.food,
+                        mostEfficient.amazon + (mostEfficient.call ?? 0),
+                      ) / mostEfficient.orders,
+                    )
                   : "Sin datos"}
               </small>
             </div>
@@ -2448,7 +2559,13 @@ function Fleet({
             <span>Pedidos/h</span>
             <span>Coste/pedido</span>
           </div>
-          {visualRiders.map((rider) => (
+          {visualRiders.map((rider) => {
+            const riderCost = riderLaborCost(
+              rider.name,
+              rider.food,
+              rider.amazon + (rider.call ?? 0),
+            );
+            return (
             <div className="rider-chart-row" key={rider.name}>
               <div className="rider-identity">
                 <span>{rider.name.slice(0, 2).toUpperCase()}</span>
@@ -2461,12 +2578,13 @@ function Fleet({
               </div>
               <strong>{NUM(rider.rate!, 2)} ped/h</strong>
               <small>
-                {rider.orders && rider.food
-                  ? `${EUR((rider.food * cost) / rider.orders)}/pedido`
+                {rider.orders && riderCost
+                  ? `${EUR(riderCost / rider.orders)}/pedido`
                   : "—"}
               </small>
             </div>
-          ))}
+            );
+          })}
         </div>
         <div className="tablewrap">
           <table className="rider-cost-table">
@@ -2474,33 +2592,37 @@ function Fleet({
               <tr>
                 <th>Rider</th>
                 <th>Pedidos</th>
-                <th>Horas comida</th>
+                <th>Horas totales</th>
                 <th>Horas auxiliares</th>
-                <th>Coste comida</th>
+                <th>Coste laboral</th>
                 <th>Pedidos/hora</th>
                 <th>Coste/pedido</th>
               </tr>
             </thead>
             <tbody>
-              {ranked.map((r) => (
+              {ranked.map((r) => {
+                const hours = r.food + r.amazon + (r.call ?? 0);
+                const riderCost = riderLaborCost(r.name, r.food, r.amazon + (r.call ?? 0));
+                return (
                 <tr key={r.name}>
                   <td>
                     <span className="shop">{r.name}</span>
                   </td>
                   <td>{NUM(r.orders)}</td>
-                  <td>{r.food ? `${NUM(r.food, 2)} h` : "—"}</td>
+                  <td>{hours ? `${NUM(hours, 2)} h` : "—"}</td>
                   <td>
                     {r.amazon || r.call
                       ? `${r.amazon ? `Amazon ${NUM(r.amazon, 2)} h` : ""}${r.amazon && r.call ? " · " : ""}${r.call ? `Call ${NUM(r.call, 2)} h` : ""}`
                       : "—"}
                   </td>
-                  <td>{r.food ? EUR(r.food * cost) : "—"}</td>
+                  <td>{hours ? EUR(riderCost) : "—"}</td>
                   <td>{r.rate === null ? "—" : NUM(r.rate, 2)}</td>
                   <td>
-                    {r.orders && r.food ? EUR((r.food * cost) / r.orders) : "—"}
+                    {r.orders && hours ? EUR(riderCost / r.orders) : "—"}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -2525,27 +2647,38 @@ function Fleet({
           <div className="summaryline">
             <span>Comida GO</span>
             <b>
-              {NUM(food, 1)} h · {EUR(food * cost)}
+              {NUM(food, 1)} h · {EUR(food * effectiveRate)}
             </b>
           </div>
           <div className="summaryline">
-            <span>Amazon 📦 (puede ser mixto)</span>
+            <span>Amazon (misma tarifa)</span>
             <b>
-              {NUM(amazon, 1)} h · {EUR(amazon * cost)}
+              {NUM(amazon, 1)} h · {EUR(amazon * effectiveRate)}
             </b>
           </div>
           <div className="summaryline">
-            <span>Call center de Miguel ☎</span>
+            <span>Call center</span>
             <b>
-              {NUM(call, 1)} h · {EUR(call * cost)}
+              {NUM(call, 1)} h · {EUR(call * effectiveRate)}
             </b>
           </div>
           <div className="summaryline">
-            <span>Edelmira + María José</span>
-            <b>1.500 €/mes bruto</b>
+            <span>Total riders (cuadrante)</span>
+            <b>
+              {NUM(totalLaborHours, 1)} h · {EUR(fleetCost)}
+            </b>
+          </div>
+          <div className="summaryline">
+            <span>Edelmira + María José (+ Maribel)</span>
+            <b>Fijo mensual · fuera del coste/h</b>
           </div>
           <p className="muted">
-            Otros trabajadores y call center de Miguel permanecen separados.
+            Todas las horas de riders se pagan igual. Call de Edelmira, María José
+            y Maribel no entra aquí (van en gastos fijos). Modo{" "}
+            {laborFlatMode ? "plano" : "real (contratadas + extras)"}.
+            {laborCost.missingContracts.length
+              ? ` Sin ficha de contrato: ${laborCost.missingContracts.join(", ")} (cuentan como extra).`
+              : ""}
           </p>
         </Panel>
       </div>
@@ -2903,7 +3036,9 @@ function App() {
       const stored = Number(localStorage.getItem(MONTHLY_ESTIMATE_STORAGE_KEY));
       return stored > 0 ? stored : Number(REAL_MONTHLY_AVERAGE.toFixed(2));
     }),
-    [sharedExpensesLoaded, setSharedExpensesLoaded] = useState(false);
+    [sharedExpensesLoaded, setSharedExpensesLoaded] = useState(false),
+    [laborFlatMode, setLaborFlatMode] = useState(false),
+    [laborFlatRate, setLaborFlatRate] = useState(9);
   useEffect(() => {
     localStorage.setItem(
       DATE_RANGE_STORAGE_KEY,
@@ -2950,6 +3085,8 @@ function App() {
       const weekPrefix = `${quadrant.weekStart}|`;
       for (const shift of billableShifts(quadrant)) {
         if (!isInRange(shift.date, from, to)) continue;
+        // Edelmira / María José / Maribel: coste fijo mensual, no horas de rider.
+        if (isExcludedFromHourlyLabor(shift.riderName)) continue;
         const key = `${weekPrefix}name:${normalizeName(shift.riderName)}`;
         const row = result.get(key) ?? {
           foodHours: 0,
@@ -2981,16 +3118,67 @@ function App() {
     }
     return result;
   }, [from, quadrantState.quadrants, to]);
-  const riderCostAllocation = useMemo(
-    () =>
-      allocateRiderCostBySlot(
-        quadrantState.quadrants,
-        liveState.data?.storeGoHours ?? [],
-        from,
-        to,
-      ),
-    [from, liveState.data?.storeGoHours, quadrantState.quadrants, to],
+  const laborOptions = useMemo(
+    () => ({
+      mode: (laborFlatMode ? "flat" : "real") as LaborCostMode,
+      flatRate: laborFlatRate,
+      contractedRate: DEFAULT_CONTRACTED_RATE,
+      extraRate: DEFAULT_EXTRA_RATE,
+    }),
+    [laborFlatMode, laborFlatRate],
   );
+  const riderCostAllocation = useMemo(() => {
+    const rates = blendedRateByWeek(
+      quadrantState.quadrants,
+      from,
+      to,
+      laborOptions,
+    );
+    const nonFoodIdleByWeek = new Map<string, number>();
+    for (const quadrant of quadrantState.quadrants) {
+      const weekFrom =
+        quadrant.weekStart > from ? quadrant.weekStart : from;
+      const weekTo =
+        quadrant.weekEndExclusive < to ? quadrant.weekEndExclusive : to;
+      if (weekTo <= weekFrom) continue;
+      const labor = computeLaborCost(
+        [quadrant],
+        weekFrom,
+        weekTo,
+        laborOptions,
+      );
+      if (!labor.totalHours) continue;
+      const foodHours = quadrantFoodHoursInRange(
+        [quadrant],
+        weekFrom,
+        weekTo,
+      );
+      const nonFoodHours = Math.max(0, labor.totalHours - foodHours);
+      if (nonFoodHours > 0) {
+        nonFoodIdleByWeek.set(
+          quadrant.weekStart,
+          nonFoodHours * labor.blendedRate,
+        );
+      }
+    }
+    return allocateRiderCostBySlot(
+      quadrantState.quadrants,
+      liveState.data?.storeGoHours ?? [],
+      from,
+      to,
+      {
+        rateForWeek: (weekStart, quadrant) =>
+          rates.get(weekStart) ?? quadrant.hourlyCost,
+        nonFoodIdleByWeek,
+      },
+    );
+  }, [
+    from,
+    laborOptions,
+    liveState.data?.storeGoHours,
+    quadrantState.quadrants,
+    to,
+  ]);
   const quadrantWeeks = useMemo(
     () => new Set(quadrantState.quadrants.map((row) => row.weekStart)),
     [quadrantState.quadrants],
@@ -3205,6 +3393,10 @@ function App() {
               fixedCostForPeriod={fixedCostForPeriod}
               expenseMode={expenseMode}
               monthlyEstimate={monthlyEstimate}
+              laborFlatMode={laborFlatMode}
+              setLaborFlatMode={setLaborFlatMode}
+              laborFlatRate={laborFlatRate}
+              setLaborFlatRate={setLaborFlatRate}
             />
           ) : page === "quadrants" ? (
             <Quadrants

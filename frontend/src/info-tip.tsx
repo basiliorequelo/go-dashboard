@@ -17,20 +17,22 @@ const HELP: Record<string, string> = {
     "Una fila por restaurante y semana. El detalle separa GO_RIDERS, STORE_RIDERS y recogida en tienda.",
   "Pedidos GO_RIDERS":
     "Pedidos completados cuya modalidad es GO_RIDERS. Se excluyen repartos de la tienda y recogidas del cliente.",
+  "Horas totales":
+    "Suma de turnos FOOD, Amazon y call center del cuadrante en el rango. Todas las horas se pagan igual.",
   "Horas comida":
     "Suma exacta de turnos FOOD del cuadrante dentro del rango. Amazon y call center permanecen separados.",
   "Coste estimado":
-    "Horas FOOD multiplicadas por el coste/hora editable. Es una estimación operativa, no una nómina conciliada.",
+    "Por defecto: horas contratadas a tarifa con SS y extras a efectivo. Con el check de coste plano, todas las horas × Coste/h.",
   "Coste/reparto":
-    "Coste estimado de horas FOOD dividido entre pedidos asignados a riders. Depende de que el cuadrante esté completo.",
+    "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":
     "Cruza pedidos GO_RIDERS por ETA con horas FOOD solapadas en cada franja. La carga es pedidos divididos entre horas de cobertura.",
   "Coste y productividad individual · cuadrante":
-    "Relaciona pedidos asignados en MySQL con las horas FOOD del rider en el cuadrante. No compara calidad, distancia ni retrasos.",
+    "Relaciona pedidos asignados en MySQL con las horas del rider (todas las actividades). El coste sigue el modo contratado o plano.",
   "Lectura de productividad":
     "La productividad bruta depende de la demanda disponible. Debe interpretarse junto al mapa de cobertura y no aisladamente.",
   "Actividades y costes":
-    "Separa horas FOOD, Amazon y call center para evitar atribuir todos los costes al reparto de comida.",
+    "Desglosa horas por actividad; el coste usa la misma lógica (contratadas/extras o plana) porque todas se pagan igual.",
   "Registrar paquetes":
     "Registro manual guardado en este navegador. No modifica MySQL ni se sincroniza automáticamente con otros equipos.",
   Paquetes:
@@ -51,7 +53,7 @@ const HELP: Record<string, string> = {
   Amazon:
     "Ingreso calculado a partir del registro manual de paquetes del navegador.",
   "Call center fijo":
-    "Suma mensual manual de 750 € brutos para Edelmira y 750 € para María José.",
+    "Suma mensual de Edelmira, María José y Maribel. Sus horas de call del cuadrante no entran en el coste/h de riders.",
   Disponible: "Fuentes y cálculos que ya están conectados o implementados.",
   "Pendiente de conciliación":
     "Métricas que no deben considerarse definitivas hasta verificar sus fuentes económicas.",

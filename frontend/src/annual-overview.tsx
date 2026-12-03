@@ -2,10 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, TrendingUp } from "lucide-react";
 import { apiHeaders } from "./auth";
 import {
-  billableShifts,
   foodHoursInRange,
-  shiftHours,
-  weekOverlapDays,
   type Quadrant,
 } from "./quadrants-api";
 import {
@@ -14,6 +11,7 @@ import {
 } from "./expense-model";
 import type { FixedExpense } from "./fixed-expenses";
 import { helpFor, InfoTip } from "./info-tip";
+import { computeLaborCost } from "./labor-cost";
 
 const EUR = (value: number) =>
   new Intl.NumberFormat("es-ES", {
@@ -60,26 +58,7 @@ function riderCostInRange(
   from: string,
   to: string,
 ) {
-  let cost = 0;
-  for (const quadrant of quadrants) {
-    if (quadrant.weeklyHoursEstimated && (quadrant.weeklyHours ?? 0) > 0) {
-      const days = weekOverlapDays(
-        quadrant.weekStart,
-        quadrant.weekEndExclusive,
-        from,
-        to,
-      );
-      if (!days) continue;
-      cost += ((quadrant.weeklyHours! * days) / 7) * quadrant.hourlyCost;
-      continue;
-    }
-    for (const shift of billableShifts(quadrant)) {
-      if (shift.activity !== "FOOD") continue;
-      if (shift.date < from || shift.date >= to) continue;
-      cost += shiftHours(shift) * quadrant.hourlyCost;
-    }
-  }
-  return cost;
+  return computeLaborCost(quadrants, from, to, { mode: "real" }).totalCost;
 }
 
 function isoLocal(value: Date) {
@@ -291,9 +270,9 @@ export function AnnualOverview({
         <TrendingUp size={18} />
         <div>
           Visión agregada por mes (hasta 12 meses). Los ingresos vienen de MySQL;
-          el coste de riders de los cuadrantes locales (incluidas semanas
-          estimadas); los gastos fijos se prorratean. No usa el detalle horario,
-          así que es apta para rangos anuales.
+          el coste de riders usa horas reales del cuadrante (FOOD + Amazon + call)
+          con tarifas contratadas+SS y extras; los gastos fijos se prorratean.
+          Las horas FOOD* son solo cobertura de comida.
         </div>
       </div>
 
@@ -450,7 +429,7 @@ export function AnnualOverview({
                     <th>Mes</th>
                     <th>Pedidos</th>
                     <th>Ingreso GO</th>
-                    <th>Horas FOOD</th>
+                    <th>Horas FOOD*</th>
                     <th>Coste riders</th>
                     <th>Fijos</th>
                     <th>Margen op.</th>
