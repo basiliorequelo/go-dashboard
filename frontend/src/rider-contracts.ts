@@ -1,18 +1,33 @@
 /** Horas contratadas/semana por nombre normalizado + alias del cuadrante. */
 
 /**
- * Cash operativo declarado por dirección (no calculado en código).
- * El dashboard sigue simulando con 7,50 / 9,91; ver docs/GLOSARIO_METRICAS.md.
+ * Metálico / hora extra (fuera de CTP), sin SS.
+ * El rider cobra 6,80 €/h en efectivo en esas horas.
  */
 export const CASH_HOURLY_RATE = 6.8;
 
-/** Simulación dashboard: 7,50 €/h + SS ~32 % ≈ 9,91 €/h contratadas. No es nómina cash. */
-export const DEFAULT_CONTRACTED_RATE = 9.91;
-/** Simulación dashboard: extras / cash-like sin SS. Cash real ~6,80 €/h. */
-export const DEFAULT_EXTRA_RATE = 7.5;
+/**
+ * Devengo medio €/h en nómina CTP (sep-2026, sin Maribel):
+ * salario + P.P. extra ≈ 7,16 €/h (no es 6,80).
+ */
+export const PAYROLL_GROSS_HOURLY_RATE = 7.16;
+
+/**
+ * Coste empresa medio €/h contratada desde nómina sep-2026
+ * (devengo + SS empresa) / horas CTP ≈ 10,01 €/h.
+ * No usar 6,80×1,32: la nómina cotiza sobre bases y lleva prorrata.
+ */
+export const DEFAULT_CONTRACTED_RATE = 10.01;
+
+/** Hora extra = metálico sin SS. */
+export const DEFAULT_EXTRA_RATE = CASH_HOURLY_RATE;
+
+/** Antiguo modelo de simulación (PDF W48); ya no es el default del dash. */
+export const LEGACY_SIM_EXTRA_RATE = 7.5;
+export const LEGACY_SIM_CONTRACTED_RATE = 9.91;
 
 export const LABOR_RATE_SIMULATION_NOTE =
-  `Simulación ${DEFAULT_EXTRA_RATE.toFixed(2).replace(".", ",")} / ${DEFAULT_CONTRACTED_RATE.toFixed(2).replace(".", ",")} €/h (ctr+SS); cash operativo ~${CASH_HOURLY_RATE.toFixed(2).replace(".", ",")} €/h.`;
+  `Real: contratadas ${DEFAULT_CONTRACTED_RATE.toFixed(2).replace(".", ",")} €/h (coste empresa nómina) · extras ${DEFAULT_EXTRA_RATE.toFixed(2).replace(".", ",")} €/h sin SS.`;
 
 const ALIASES: Record<string, string> = {
   adrian: "adrian meliton rodriguez",

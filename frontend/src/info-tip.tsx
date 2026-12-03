@@ -26,7 +26,7 @@ const HELP: Record<string, string> = {
   "Plus productividad":
     "Por defecto real: por rider y turno FOOD, max(0, pedidos ETA − 11) × 0,40 €. Con “Plus fijo mensual” se aplica una media editable (p. ej. 200 €/mes) prorrateada al rango. Entra en el coste laboral de Restaurantes.",
   "Coste laboral riders":
-    "Coste unificado del cuadrante (FOOD + Amazon + call) + plus. Simulación 7,50/9,91 €/h frente a cash ~6,80 €/h. Call center fijo solo en la rejilla de gastos.",
+    "Coste unificado del cuadrante (FOOD + Amazon + call) + plus. Modo real: contratadas ~10,01 €/h (coste empresa según nómina) y extras 6,80 €/h sin SS. Call center fijo solo en la rejilla de gastos.",
   "Coste/reparto":
     "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":
@@ -70,7 +70,7 @@ const HELP: Record<string, string> = {
   Período:
     "Filtro global. La fecha inicial está incluida y la fecha final queda excluida de todas las consultas.",
   "Visión anual":
-    "Misma lógica que Restaurantes a más rango: comisión + envío GO − coste laboral unificado − fijos. Tarifas laborales de simulación 7,50/9,91 €/h (cash ~6,80). Estimación, no contabilidad cerrada.",
+    "Misma lógica que Restaurantes a más rango: comisión + envío GO − coste laboral unificado − fijos. Tarifas: ~10,01 €/h contratada (nómina) y 6,80 €/h extra. Estimación, no contabilidad cerrada.",
   "Comisiones GO":
     "Comisión reconocida con la matriz origen × modalidad y la tarifa actual de la tienda.",
   "Ingresos envío GO_RIDERS":

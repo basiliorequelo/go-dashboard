@@ -50,24 +50,24 @@ describe("computeLaborCost", () => {
       [sampleWeek()],
       "2026-11-23",
       "2026-11-30",
-      { mode: "real", contractedRate: 9.91, extraRate: 7.5 },
+      { mode: "real", contractedRate: 10.01, extraRate: 6.8 },
     );
-    // Miguel: 8 FOOD + 4 Amazon = 12 h; contrato 6 (vida laboral) → 6×9.91 + 6×7.5
+    // Miguel: 8 FOOD + 4 Amazon = 12 h; contrato 6 → 6×10.01 + 6×6.8
     const miguel = labor.riders.find((r) =>
       r.rider.toLowerCase().includes("miguel"),
     )!;
     expect(miguel.totalHours).toBe(12);
     expect(miguel.contractedHours).toBe(6);
     expect(miguel.extraHours).toBe(6);
-    expect(miguel.totalCost).toBeCloseTo(6 * 9.91 + 6 * 7.5, 2);
+    expect(miguel.totalCost).toBeCloseTo(6 * 10.01 + 6 * 6.8, 2);
 
-    // Adrián: 4 h; contrato 2 → 2×9.91 + 2×7.5
+    // Adrián: 4 h; contrato 2 → 2×10.01 + 2×6.8
     const adrian = labor.riders.find((r) =>
       r.rider.toLowerCase().includes("adrian"),
     )!;
     expect(adrian.contractedHours).toBe(2);
     expect(adrian.extraHours).toBe(2);
-    expect(adrian.totalCost).toBeCloseTo(2 * 9.91 + 2 * 7.5, 2);
+    expect(adrian.totalCost).toBeCloseTo(2 * 10.01 + 2 * 6.8, 2);
   });
 
   it("modo plano aplica Coste/h a todas las horas", () => {

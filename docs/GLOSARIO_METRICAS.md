@@ -133,78 +133,51 @@ Por rider y semana solapada con el rango:
 3. Reparto:
    - `horas contratadas = min(horas totales, horas contratadas del tramo)`
    - `horas extra = max(0, horas totales − horas contratadas del tramo)`
-4. Coste:
-   - contratadas × **9,91 €/h** (simulación: 7,50 + SS ~32 %)
-   - extras × **7,50 €/h** (**sin SS**: modelo de pago en metálico / cash-like)
+4. Coste (modo real = realidad operativa):
+   - contratadas × **10,01 €/h** (**coste empresa** medio de nómina)
+   - extras × **6,80 €/h** (**sin SS**: metálico fuera de CTP)
 
-**Sí: las extras se tienen en cuenta y se pagan sin coste de SS** en el modo
-real. Con CTP bajos (2–8 h/semana) casi todo el cuadrante cae en extras.
+**No** se asume que la contratada sea 6,80 + 32 % SS. La hora contratada se
+calibró con nóminas sep-2026 (sin Maribel):
+
+| Concepto nómina (CTP típico 17,6 h) | Importe | €/h |
+| --- | ---: | ---: |
+| Salario base + P.P. extra (devengo) | 126,00 € | **≈ 7,16** |
+| SS empresa | 50,51 € | ≈ 2,87 |
+| **Coste empresa** | **176,51 €** | **≈ 10,03** |
+| Media mes (todas nóminas riders) | — | **≈ 10,01** |
+
+El **6,80** es el metálico de la hora **extra**. El **~7,16** es el devengo
+de la hora **contratada** (lleva prorrata de pagas). El **~10,01** es lo que
+cuesta a la empresa esa hora (devengo + SS; la cotización va sobre bases, no
+un 32 % limpio sobre 6,80).
 
 Si el rider **no tiene ficha de contrato**, todas sus horas cuentan como extra
-(7,50 €/h).
+(6,80 €/h).
 
-### Tarifas: simulación vs cash
+### Tarifas: modelo real del dashboard
 
-Fuente ampliada: informe
-`Coste_Real_Cuadrante_W48_Ahora_vs_Convenio.pdf` (Escritorio; semana 48 ·
-23–29 nov 2026 · Utrera / Top Innova). Documento orientativo; no sustituye
-nómina ni gestoría.
-
-| Concepto | Dashboard / PDF (simulación) | Referencia operativa |
-| --- | --- | --- |
-| Extra / metálico (sin SS) | **7,50 €/h** | **6,80 €/h** |
-| Contratada + SS | **9,91 €/h** (= 7,50 + 2,41) | ≈ **8,98 €/h** (= 6,80 × 1,3207) si se alineara |
-| Convenio Sevilla Nivel 4 (bruto) | **10,66 €/h** | — |
-| Convenio + SS | **14,08 €/h** (= 10,66 + 3,42) | — |
-
-#### De dónde sale cada cifra (como en el PDF)
-
-**6,80 €/h (cash operativo)**  
-**No se calcula en el dashboard.** Dirección declaró que la hora que se paga
-hoy **no es 7,50 sino 6,80**. El PDF y el glosario lo usan como referencia; las
-tablas de simulación **no se recalcularon** a 6,80. Si se valorase a 6,80, el
-bloque metálico bajaría ~**10,7 %** respecto a las cifras a 7,50.
-
-**7,50 €/h (simulación)**  
-Base bruta del modelo teórico «ahora» (dashboard y PDF). Se conserva a
-propósito para comparar escenarios sin mezclar cash y simulación.
-
-**2,41 €/h SS (simulación actual)**  
-`32,07 %` del bruto 7,50. Incluye, a efectos del informe: CC + MEI +
-desempleo + FOGASA + FP + AT/EP (Orden cotización 2025 + AT/EP CNAE 56
-1,50 %; contratos indefinidos). Solo aplica a horas **dentro del CTP**.
-
-**9,91 €/h contratada (simulación)**  
-`7,50 + 2,41 = 9,91` (= `7,50 × 1,3207`).
-
-**10,66 €/h convenio**  
-Hostelería Sevilla 2025–2028, **Nivel 4 Rider**; `salario anual ÷ 1.800 h/año`
-(16 mensualidades equivalentes).
-
-**3,42 €/h SS convenio**  
-`32,07 %` de 10,66.
-
-**14,08 €/h contratada convenio**  
-`10,66 + 3,42 = 14,08`.
-
-**Extras en el PDF (ambos escenarios)**  
-Siempre **7,50 €/h metálico sin SS** en la simulación (también si se pasa a
-convenio: solo sube el bloque contratado). Cash real declarado: 6,80.
-
-Fórmulas del PDF (simulación 7,50):
+| Concepto | Dashboard (modo real) | Fuente |
+| --- | ---: | --- |
+| Extra metálico (sin SS) | **6,80 €/h** | Pago efectivo fuera de CTP |
+| Devengo contratada (nómina) | **≈ 7,16 €/h** | Salario + P.P. extra / h CTP |
+| Contratada coste empresa | **10,01 €/h** | (devengo + SS empresa) / h CTP |
+| Antiguo simulado 7,50 / 9,91 | Solo histórico PDF W48 | Ya no es default |
 
 ```
-ahora     = h_SS×7,50 + h_SS×2,41 + h_extra×7,50
-convenio  = h_SS×10,66 + h_SS×3,42 + h_extra×7,50
+coste = h_contratadas×10,01 + h_extra×6,80
+h_contratadas = min(W, C)
+h_extra = max(0, W − C)
 ```
 
-con `h_SS = min(W, C)` y `h_extra = max(0, W − C)` (`W` = horas trabajadas,
-`C` = CTP semanal). Fuente CTP: vida laboral CCC Top Innova Utrera
-(`Nº TRAB 2026`, `CTP × 40`); fichas en `rider-contracts.ts`. Manuel Ayala
-asimilado a Adrián Melitón = **2 h/semana**. Sin ficha CTP, el dash contaba
-todas las horas como extra (error que inflaba el desvío vs administración).
+Comparar con administración: nómina riders **sin Maribel** + extras efectivo.
+El check “Coste plano” permite otro €/h fijo si se quiere un escenario distinto.
 
-### Caso de referencia: cuadrante semana 48 (simulación 7,50)
+Fuente CTP: vida laboral CCC Top Innova Utrera (`Nº TRAB 2026`, `CTP × 40`);
+fichas en `rider-contracts.ts`. Manuel Ayala asimilado a Adrián Melitón =
+**2 h/semana**.
+
+### Caso de referencia: cuadrante semana 48 (simulación histórica 7,50)
 
 Totales del PDF (todas las horas del cuadrante, no solo FOOD):
 
