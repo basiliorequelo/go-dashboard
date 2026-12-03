@@ -182,7 +182,7 @@
       "id": "custom-1796297642764",
       "name": "Mantenimiento Motos",
       "category": "Personalizado",
-      "monthlyAmount": 0,
+      "monthlyAmount": 700,
       "vatMode": "NONE",
       "vatRate": 21,
       "active": true,
