@@ -1602,11 +1602,8 @@ function Fleet({
       analysisFrom,
       analysisTo,
     ),
-    fleetBonus = productivityBonusFlatMode
-      ? fleetBonusFixed
-      : isLiveView
-        ? fleetBonusReal
-        : fleetBonusFixed,
+    // Real = cálculo por turno (0 si no hay ETA); fijo = media mensual solo con el check.
+    fleetBonus = productivityBonusFlatMode ? fleetBonusFixed : fleetBonusReal,
     fleetCost = baseLaborCost + fleetBonus,
     riderOrders = sum(source, (x) => x.orders),
     hasQuadrant = totalLaborHours > 0 || food + amazon + call > 0,
@@ -2134,13 +2131,8 @@ function Fleet({
               value={productivityBonusMonthly}
               min="0"
               step="10"
-              disabled={!productivityBonusFlatMode}
               onChange={(e) => setProductivityBonusMonthly(+e.target.value)}
-              title={
-                productivityBonusFlatMode
-                  ? "Media mensual de pluses prorrateada al rango"
-                  : "Activa plus fijo para editar la media mensual"
-              }
+              title="Media mensual de pluses. Solo se aplica al coste si activas Plus fijo mensual."
             />
           </label>
           <label className="labor-flat-check">
@@ -2165,10 +2157,10 @@ function Fleet({
             ? `Modo plano: ${NUM(totalLaborHours, 1)} h × ${EUR(laborFlatRate)}/h (FOOD + Amazon + call).`
             : `Modo real: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h (con SS) + extras ${EUR(DEFAULT_EXTRA_RATE)}/h · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}{" "}
           {productivityBonusFlatMode
-            ? `Plus fijo: ${EUR(productivityBonusMonthly)}/mes → ${EUR(fleetBonus)} en el rango.`
-            : isLiveView
-              ? `Plus real (por turno): ${EUR(fleetBonusReal)} · fijo de referencia ${EUR(fleetBonusFixed)}.`
-              : `Plus fijo de referencia: ${EUR(fleetBonusFixed)}.`}
+            ? `Plus fijo aplicado: ${EUR(productivityBonusMonthly)}/mes → ${EUR(fleetBonus)} en el rango.`
+            : `Plus real aplicado: ${EUR(fleetBonusReal)}${
+                isLiveView ? "" : " (sin ETA en este rango)"
+              } · fijo de referencia ${EUR(fleetBonusFixed)} (activa el check para usarlo).`}
         </p>
       </Panel>
       <Kpis
@@ -2201,7 +2193,7 @@ function Fleet({
               ? `Fijo ${EUR(productivityBonusMonthly)}/mes prorrateado`
               : isLiveView
                 ? `Real · ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${productivityBonus.qualifyingShifts} turnos`
-                : `Sin ETA · usando fijo ${EUR(productivityBonusMonthly)}/mes`,
+                : `Real no disponible sin ETA · check para fijo ${EUR(productivityBonusMonthly)}/mes`,
           ],
         ]}
       />

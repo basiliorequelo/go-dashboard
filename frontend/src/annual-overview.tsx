@@ -403,10 +403,10 @@ export function AnnualOverview({
               value={productivityBonusMonthly}
               min={0}
               step={10}
-              disabled={!productivityBonusFlatMode}
               onChange={(event) =>
                 setProductivityBonusMonthly(+event.target.value)
               }
+              title="Solo se aplica al coste si activas Plus fijo mensual"
             />
           </label>
           <label className="labor-flat-check">
