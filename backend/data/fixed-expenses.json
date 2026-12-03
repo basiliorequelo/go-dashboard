@@ -138,7 +138,7 @@
       "id": "custom-seguro-maribel",
       "name": "Seguro Maribel",
       "category": "Personalizado",
-      "monthlyAmount": 308,
+      "monthlyAmount": 308.12,
       "vatMode": "NONE",
       "vatRate": 21,
       "active": true,
