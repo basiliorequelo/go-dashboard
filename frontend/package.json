@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "sync:glossary": "cp ../docs/GLOSARIO_METRICAS.md public/glosario.md",
+    "sync:glossary": "node -e \"const fs=require('fs');const s='../docs/GLOSARIO_METRICAS.md';if(fs.existsSync(s))fs.copyFileSync(s,'public/glosario.md'); else if(!fs.existsSync('public/glosario.md')){console.error('Falta public/glosario.md'); process.exit(1)}\"",
     "build": "npm run sync:glossary && tsc -b && vite build",
     "test": "vitest run",
     "preview": "vite preview"

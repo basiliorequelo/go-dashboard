@@ -13,6 +13,7 @@ RUN npm install \
 COPY backend ./backend
 COPY frontend ./frontend
 COPY data ./data
+COPY docs ./docs
 
 # La CA de RDS está en .gitignore (local); se descarga en build (bundle público AWS).
 RUN mkdir -p /app/backend/certs \
