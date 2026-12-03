@@ -22,9 +22,9 @@ const HELP: Record<string, string> = {
   "Horas comida":
     "Suma exacta de turnos FOOD del cuadrante dentro del rango. Amazon y call center permanecen separados.",
   "Coste estimado":
-    "Horas (real o plano) más plus de productividad: en cada turno FOOD, solo los pedidos por encima de 11 (ETA) × 0,40 €.",
+    "Horas (real o plano) más plus de productividad (real por turno o fijo mensual prorrateado).",
   "Plus productividad":
-    "Estimación (check OFF por defecto). Por turno FOOD: max(0, pedidos ETA − 11) × 0,40 €. Pendiente validar la regla con administración antes de incluirlo en costes.",
+    "Por defecto real: por rider y turno FOOD, max(0, pedidos ETA − 11) × 0,40 €. Con “Plus fijo mensual” se aplica una media editable (p. ej. 200 €/mes) prorrateada al rango.",
   "Coste/reparto":
     "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":
@@ -68,7 +68,7 @@ const HELP: Record<string, string> = {
   Período:
     "Filtro global. La fecha inicial está incluida y la fecha final queda excluida de todas las consultas.",
   "Visión anual":
-    "Resumen mensual de hasta 12 meses. El coste de riders usa el mismo modo que Flota (real contratado o plano). Es una estimación de beneficio, no una contabilidad cerrada.",
+    "Resumen mensual de hasta 12 meses. Horas y plus fijo mensual comparten modo con Flota; el plus real por turno/ETA se ve en Flota. Es una estimación de beneficio, no una contabilidad cerrada.",
 };
 
 export function helpFor(label: string) {

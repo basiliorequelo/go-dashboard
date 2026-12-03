@@ -13,6 +13,10 @@ import type { FixedExpense } from "./fixed-expenses";
 import { helpFor, InfoTip } from "./info-tip";
 import { computeLaborCost } from "./labor-cost";
 import {
+  DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
+  prorateMonthlyProductivityBonus,
+} from "./productivity-bonus";
+import {
   DEFAULT_CONTRACTED_RATE,
   DEFAULT_EXTRA_RATE,
 } from "./rider-contracts";
@@ -133,6 +137,10 @@ export function AnnualOverview({
   setLaborFlatMode,
   laborFlatRate,
   setLaborFlatRate,
+  productivityBonusFlatMode,
+  setProductivityBonusFlatMode,
+  productivityBonusMonthly,
+  setProductivityBonusMonthly,
 }: {
   live: boolean;
   quadrants: Quadrant[];
@@ -143,6 +151,10 @@ export function AnnualOverview({
   setLaborFlatMode: (value: boolean) => void;
   laborFlatRate: number;
   setLaborFlatRate: (value: number) => void;
+  productivityBonusFlatMode: boolean;
+  setProductivityBonusFlatMode: (value: boolean) => void;
+  productivityBonusMonthly: number;
+  setProductivityBonusMonthly: (value: number) => void;
 }) {
   const initial = defaultAnnualRange();
   const [from, setFrom] = useState(initial.from);
@@ -228,7 +240,14 @@ export function AnnualOverview({
         contractedRate: DEFAULT_CONTRACTED_RATE,
         extraRate: DEFAULT_EXTRA_RATE,
       });
-      const riderCost = labor.totalCost;
+      const bonus = productivityBonusFlatMode
+        ? prorateMonthlyProductivityBonus(
+            productivityBonusMonthly,
+            month.from,
+            month.to,
+          )
+        : 0;
+      const riderCost = labor.totalCost + bonus;
       const foodHours = foodHoursInRange(quadrants, month.from, month.to);
       const laborHours = labor.totalHours;
       const fixed = selectedExpenseCost(
@@ -246,6 +265,7 @@ export function AnnualOverview({
         goOrders: month.revenue?.goOrders ?? 0,
         commercial,
         riderCost,
+        bonus,
         foodHours,
         laborHours,
         fixed,
@@ -264,6 +284,8 @@ export function AnnualOverview({
     fixedExpenses,
     laborFlatMode,
     laborFlatRate,
+    productivityBonusFlatMode,
+    productivityBonusMonthly,
   ]);
 
   const totals = useMemo(() => {
@@ -293,9 +315,10 @@ export function AnnualOverview({
         <TrendingUp size={18} />
         <div>
           Visión agregada por mes (hasta 12 meses). Los ingresos vienen de MySQL;
-          el coste de riders usa el mismo modo que Flota (real o plano). Las horas
-          FOOD* son solo cobertura de comida; el coste incluye FOOD + Amazon +
-          call de riders (sin Edelmira / María José / Maribel).
+          el coste de riders usa el mismo modo que Flota (horas real/plano y plus
+          fijo mensual si está activo). El plus real por turno/ETA se calcula en
+          Flota. Horas FOOD* = solo comida; el coste incluye FOOD + Amazon + call
+          de riders (sin Edelmira / María José / Maribel).
         </div>
       </div>
 
@@ -372,6 +395,30 @@ export function AnnualOverview({
             />{" "}
             Coste plano (todas las h × Coste/h)
           </label>
+          <label>
+            <span>Plus €/mes</span>
+            <input
+              className="short"
+              type="number"
+              value={productivityBonusMonthly}
+              min={0}
+              step={10}
+              disabled={!productivityBonusFlatMode}
+              onChange={(event) =>
+                setProductivityBonusMonthly(+event.target.value)
+              }
+            />
+          </label>
+          <label className="labor-flat-check">
+            <input
+              type="checkbox"
+              checked={productivityBonusFlatMode}
+              onChange={(event) =>
+                setProductivityBonusFlatMode(event.target.checked)
+              }
+            />{" "}
+            Plus fijo mensual
+          </label>
           <span className="annual-range-hint">
             <CalendarRange size={14} /> {from} → {to}
           </span>
@@ -379,7 +426,10 @@ export function AnnualOverview({
         <p className="muted" style={{ margin: "8px 0 0" }}>
           {laborFlatMode
             ? `Modo plano compartido con Flota: todas las horas de rider × ${EUR(laborFlatRate)}/h.`
-            : `Modo real compartido con Flota: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h + extras ${EUR(DEFAULT_EXTRA_RATE)}/h.`}
+            : `Modo real compartido con Flota: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h + extras ${EUR(DEFAULT_EXTRA_RATE)}/h.`}{" "}
+          {productivityBonusFlatMode
+            ? `Plus fijo compartido: ${EUR(productivityBonusMonthly)}/mes (p. ej. media ${EUR(DEFAULT_PRODUCTIVITY_BONUS_MONTHLY)}).`
+            : "Plus real por turno solo en Flota; aquí el coste de riders es solo horas."}
         </p>
       </section>
 
@@ -400,8 +450,11 @@ export function AnnualOverview({
               <b>{EUR(totals.riderCost)}</b>
               <small>
                 {NUM(totals.laborHours, 1)} h pagadas ·{" "}
-                {laborFlatMode ? "plano" : "real"} · {totals.monthsWithQuadrant}/
-                {months.length} meses
+                {laborFlatMode ? "plano" : "real"}
+                {productivityBonusFlatMode
+                  ? ` · plus fijo ${EUR(productivityBonusMonthly)}/mes`
+                  : ""}{" "}
+                · {totals.monthsWithQuadrant}/{months.length} meses
               </small>
             </div>
             <div>

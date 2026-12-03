@@ -41,6 +41,7 @@ import {
   foodHoursInRange as quadrantFoodHoursInRange,
   shiftHours,
   useQuadrants,
+  weekOverlapDays,
   type Quadrant,
 } from "./quadrants-api";
 import {
@@ -58,9 +59,11 @@ import {
   isExcludedFromHourlyLabor,
 } from "./rider-contracts";
 import {
+  DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
   PRODUCTIVITY_BONUS_PER_ORDER,
   PRODUCTIVITY_BONUS_THRESHOLD,
   computeProductivityBonus,
+  prorateMonthlyProductivityBonus,
 } from "./productivity-bonus";
 import type { RiderOrderEtaRow } from "./api";
 import "./live.css";
@@ -1259,8 +1262,10 @@ function Fleet({
   setLaborFlatMode,
   laborFlatRate,
   setLaborFlatRate,
-  includeProductivityBonus,
-  setIncludeProductivityBonus,
+  productivityBonusFlatMode,
+  setProductivityBonusFlatMode,
+  productivityBonusMonthly,
+  setProductivityBonusMonthly,
   riderOrderEtas,
 }: {
   from: string;
@@ -1277,8 +1282,10 @@ function Fleet({
   setLaborFlatMode: (value: boolean) => void;
   laborFlatRate: number;
   setLaborFlatRate: (value: number) => void;
-  includeProductivityBonus: boolean;
-  setIncludeProductivityBonus: (value: boolean) => void;
+  productivityBonusFlatMode: boolean;
+  setProductivityBonusFlatMode: (value: boolean) => void;
+  productivityBonusMonthly: number;
+  setProductivityBonusMonthly: (value: number) => void;
   riderOrderEtas: RiderOrderEtaRow[];
 }) {
   const [weeks, setWeeks] = useState([37, 38, 39]),
@@ -1589,9 +1596,17 @@ function Fleet({
     baseLaborCost = isLiveView
       ? laborCost.totalCost
       : totalLaborHours * effectiveRate,
-    fleetBonusEstimated = isLiveView ? productivityBonus.totalBonusEUR : 0,
-    fleetBonus =
-      isLiveView && includeProductivityBonus ? fleetBonusEstimated : 0,
+    fleetBonusReal = isLiveView ? productivityBonus.totalBonusEUR : 0,
+    fleetBonusFixed = prorateMonthlyProductivityBonus(
+      productivityBonusMonthly,
+      analysisFrom,
+      analysisTo,
+    ),
+    fleetBonus = productivityBonusFlatMode
+      ? fleetBonusFixed
+      : isLiveView
+        ? fleetBonusReal
+        : fleetBonusFixed,
     fleetCost = baseLaborCost + fleetBonus,
     riderOrders = sum(source, (x) => x.orders),
     hasQuadrant = totalLaborHours > 0 || food + amazon + call > 0,
@@ -2111,13 +2126,30 @@ function Fleet({
             />{" "}
             Coste plano (todas las h × Coste/h)
           </label>
+          <label>
+            Plus €/mes{" "}
+            <input
+              className="short"
+              type="number"
+              value={productivityBonusMonthly}
+              min="0"
+              step="10"
+              disabled={!productivityBonusFlatMode}
+              onChange={(e) => setProductivityBonusMonthly(+e.target.value)}
+              title={
+                productivityBonusFlatMode
+                  ? "Media mensual de pluses prorrateada al rango"
+                  : "Activa plus fijo para editar la media mensual"
+              }
+            />
+          </label>
           <label className="labor-flat-check">
             <input
               type="checkbox"
-              checked={includeProductivityBonus}
-              onChange={(e) => setIncludeProductivityBonus(e.target.checked)}
+              checked={productivityBonusFlatMode}
+              onChange={(e) => setProductivityBonusFlatMode(e.target.checked)}
             />{" "}
-            Incluir plus productividad
+            Plus fijo mensual
           </label>
           <button
             className="btn primary"
@@ -2131,12 +2163,12 @@ function Fleet({
         <p className="muted" style={{ margin: "8px 0 0" }}>
           {laborFlatMode
             ? `Modo plano: ${NUM(totalLaborHours, 1)} h × ${EUR(laborFlatRate)}/h (FOOD + Amazon + call).`
-            : `Modo real: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h (con SS) + extras ${EUR(DEFAULT_EXTRA_RATE)}/h · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}
-          {isLiveView
-            ? includeProductivityBonus
-              ? ` Plus incluido: ${EUR(fleetBonusEstimated)}.`
-              : ` Plus estimado (no incluido): ${EUR(fleetBonusEstimated)} · pendiente validar con administración.`
-            : ""}
+            : `Modo real: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h (con SS) + extras ${EUR(DEFAULT_EXTRA_RATE)}/h · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}{" "}
+          {productivityBonusFlatMode
+            ? `Plus fijo: ${EUR(productivityBonusMonthly)}/mes → ${EUR(fleetBonus)} en el rango.`
+            : isLiveView
+              ? `Plus real (por turno): ${EUR(fleetBonusReal)} · fijo de referencia ${EUR(fleetBonusFixed)}.`
+              : `Plus fijo de referencia: ${EUR(fleetBonusFixed)}.`}
         </p>
       </Panel>
       <Kpis
@@ -2159,23 +2191,17 @@ function Fleet({
             "Coste estimado",
             hasQuadrant ? EUR(fleetCost) : "—",
             laborFlatMode
-              ? `Plano ${EUR(laborFlatRate)}/h` +
-                (includeProductivityBonus && fleetBonus
-                  ? ` + plus ${EUR(fleetBonus)}`
-                  : "")
-              : `Horas ${EUR(baseLaborCost)}` +
-                (includeProductivityBonus && fleetBonus
-                  ? ` + plus ${EUR(fleetBonus)}`
-                  : ""),
+              ? `Plano ${EUR(laborFlatRate)}/h + plus ${EUR(fleetBonus)}`
+              : `Horas ${EUR(baseLaborCost)} + plus ${EUR(fleetBonus)}`,
           ],
           [
             "Plus productividad",
-            isLiveView && hasQuadrant ? EUR(fleetBonusEstimated) : "—",
-            isLiveView
-              ? includeProductivityBonus
-                ? `Incluido · ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${productivityBonus.qualifyingShifts} turnos`
-                : `Estimado OFF · ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${productivityBonus.qualifyingShifts} turnos`
-              : "Solo con MySQL real",
+            EUR(fleetBonus),
+            productivityBonusFlatMode
+              ? `Fijo ${EUR(productivityBonusMonthly)}/mes prorrateado`
+              : isLiveView
+                ? `Real · ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${productivityBonus.qualifyingShifts} turnos`
+                : `Sin ETA · usando fijo ${EUR(productivityBonusMonthly)}/mes`,
           ],
         ]}
       />
@@ -2715,16 +2741,21 @@ function Fleet({
           </div>
           <div className="summaryline">
             <span>
-              Plus productividad (ped. &gt;{PRODUCTIVITY_BONUS_THRESHOLD}/turno)
+              Plus productividad{" "}
+              {productivityBonusFlatMode
+                ? "(fijo mensual)"
+                : `(ped. >${PRODUCTIVITY_BONUS_THRESHOLD}/turno)`}
             </span>
             <b>
-              {isLiveView
-                ? `${productivityBonus.qualifyingShifts} turnos · ${EUR(fleetBonusEstimated)}${includeProductivityBonus ? "" : " · OFF"}`
-                : "—"}
+              {productivityBonusFlatMode
+                ? EUR(fleetBonus)
+                : isLiveView
+                  ? `${productivityBonus.qualifyingShifts} turnos · ${EUR(fleetBonus)}`
+                  : EUR(fleetBonus)}
             </b>
           </div>
           <div className="summaryline">
-            <span>Total flota {includeProductivityBonus ? "(horas + plus)" : "(solo horas)"}</span>
+            <span>Total flota (horas + plus)</span>
             <b>{EUR(fleetCost)}</b>
           </div>
           <div className="summaryline">
@@ -2732,12 +2763,13 @@ function Fleet({
             <b>Fijo mensual · fuera del coste/h</b>
           </div>
           <p className="muted">
-            Plus: por cada turno FOOD (mañana y noche aparte), solo los pedidos
-            por encima de {PRODUCTIVITY_BONUS_THRESHOLD} (ETA) ×{" "}
-            {EUR(PRODUCTIVITY_BONUS_PER_ORDER)} (cash fuera de nómina). Ej. 15
-            ped → 4 × 0,40. Call de Edelmira / María José / Maribel no entra en
-            horas. Modo {laborFlatMode ? "plano" : "real (contratadas + extras)"}
-            .
+            Plus real: por turno FOOD (mañana/noche aparte), pedidos por encima
+            de {PRODUCTIVITY_BONUS_THRESHOLD} × {EUR(PRODUCTIVITY_BONUS_PER_ORDER)}{" "}
+            (cash). El check “Plus fijo mensual” aplica una media (p. ej.{" "}
+            {EUR(DEFAULT_PRODUCTIVITY_BONUS_MONTHLY)}/mes, rango típico 150–250)
+            prorrateada al período. Call de Edelmira / María José / Maribel no
+            entra en horas. Modo{" "}
+            {laborFlatMode ? "plano" : "real (contratadas + extras)"}.
             {laborCost.missingContracts.length
               ? ` Sin ficha de contrato: ${laborCost.missingContracts.join(", ")} (cuentan como extra).`
               : ""}
@@ -3101,7 +3133,10 @@ function App() {
     [sharedExpensesLoaded, setSharedExpensesLoaded] = useState(false),
     [laborFlatMode, setLaborFlatMode] = useState(false),
     [laborFlatRate, setLaborFlatRate] = useState(9),
-    [includeProductivityBonus, setIncludeProductivityBonus] = useState(false);
+    [productivityBonusFlatMode, setProductivityBonusFlatMode] = useState(false),
+    [productivityBonusMonthly, setProductivityBonusMonthly] = useState(
+      DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
+    );
   useEffect(() => {
     localStorage.setItem(
       DATE_RANGE_STORAGE_KEY,
@@ -3224,7 +3259,22 @@ function App() {
         );
       }
     }
-    if (includeProductivityBonus) {
+    if (productivityBonusFlatMode) {
+      for (const quadrant of quadrantState.quadrants) {
+        const days = weekOverlapDays(
+          quadrant.weekStart,
+          quadrant.weekEndExclusive,
+          from,
+          to,
+        );
+        if (!days) continue;
+        nonFoodIdleByWeek.set(
+          quadrant.weekStart,
+          (nonFoodIdleByWeek.get(quadrant.weekStart) ?? 0) +
+            productivityBonusMonthly * (days / 30),
+        );
+      }
+    } else {
       const bonus = computeProductivityBonus(
         quadrantState.quadrants,
         liveState.data?.riderOrderEtas ?? [],
@@ -3253,10 +3303,11 @@ function App() {
     );
   }, [
     from,
-    includeProductivityBonus,
     laborOptions,
     liveState.data?.riderOrderEtas,
     liveState.data?.storeGoHours,
+    productivityBonusFlatMode,
+    productivityBonusMonthly,
     quadrantState.quadrants,
     to,
   ]);
@@ -3454,6 +3505,10 @@ function App() {
               setLaborFlatMode={setLaborFlatMode}
               laborFlatRate={laborFlatRate}
               setLaborFlatRate={setLaborFlatRate}
+              productivityBonusFlatMode={productivityBonusFlatMode}
+              setProductivityBonusFlatMode={setProductivityBonusFlatMode}
+              productivityBonusMonthly={productivityBonusMonthly}
+              setProductivityBonusMonthly={setProductivityBonusMonthly}
             />
           ) : page === "stores" ? (
             <Stores
@@ -3482,8 +3537,10 @@ function App() {
               setLaborFlatMode={setLaborFlatMode}
               laborFlatRate={laborFlatRate}
               setLaborFlatRate={setLaborFlatRate}
-              includeProductivityBonus={includeProductivityBonus}
-              setIncludeProductivityBonus={setIncludeProductivityBonus}
+              productivityBonusFlatMode={productivityBonusFlatMode}
+              setProductivityBonusFlatMode={setProductivityBonusFlatMode}
+              productivityBonusMonthly={productivityBonusMonthly}
+              setProductivityBonusMonthly={setProductivityBonusMonthly}
               riderOrderEtas={liveState.data?.riderOrderEtas ?? []}
             />
           ) : page === "quadrants" ? (

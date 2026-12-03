@@ -11,6 +11,24 @@ import {
 export const PRODUCTIVITY_BONUS_THRESHOLD = 11;
 /** Extra cash fuera de nómina por cada pedido que supera el umbral. */
 export const PRODUCTIVITY_BONUS_PER_ORDER = 0.4;
+/** Media mensual orientativa (rango habitual ~150–250 €). */
+export const DEFAULT_PRODUCTIVITY_BONUS_MONTHLY = 200;
+
+/** Plus fijo mensual prorrateado por días del rango [from, to). */
+export function prorateMonthlyProductivityBonus(
+  monthlyEUR: number,
+  from: string,
+  to: string,
+) {
+  const days = Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) /
+        864e5,
+    ),
+  );
+  return Math.max(0, monthlyEUR) * (days / 30);
+}
 
 export type RiderOrderEta = {
   riderId: number;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { computeProductivityBonus } from "./productivity-bonus";
+import {
+  computeProductivityBonus,
+  DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
+  prorateMonthlyProductivityBonus,
+} from "./productivity-bonus";
 import type { Quadrant } from "./quadrants-api";
 
 function week(): Quadrant {
@@ -94,5 +98,20 @@ describe("computeProductivityBonus", () => {
       "2026-11-30",
     );
     expect(result.totalBonusEUR).toBeCloseTo(9 * 0.4, 5);
+  });
+});
+
+describe("prorateMonthlyProductivityBonus", () => {
+  it("prorratea la media mensual por días del rango", () => {
+    expect(
+      prorateMonthlyProductivityBonus(
+        DEFAULT_PRODUCTIVITY_BONUS_MONTHLY,
+        "2026-11-01",
+        "2026-12-01",
+      ),
+    ).toBeCloseTo(200, 5);
+    expect(
+      prorateMonthlyProductivityBonus(200, "2026-11-01", "2026-11-16"),
+    ).toBeCloseTo(100, 5);
   });
 });
