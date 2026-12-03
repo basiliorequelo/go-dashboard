@@ -24,7 +24,7 @@ const HELP: Record<string, string> = {
   "Coste estimado":
     "Horas (real o plano) más plus de productividad: en cada turno FOOD, solo los pedidos por encima de 11 (ETA) × 0,40 €.",
   "Plus productividad":
-    "Extra cash fuera de nómina por turno del cuadrante (no por día): max(0, pedidos ETA − 11) × 0,40 €. Ej. 15 ped → 1,60 €.",
+    "Estimación (check OFF por defecto). Por turno FOOD: max(0, pedidos ETA − 11) × 0,40 €. Pendiente validar la regla con administración antes de incluirlo en costes.",
   "Coste/reparto":
     "Coste laboral total del período dividido entre pedidos asignados a riders.",
   "Demanda y cobertura del cuadrante":

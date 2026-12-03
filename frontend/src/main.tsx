@@ -1259,6 +1259,8 @@ function Fleet({
   setLaborFlatMode,
   laborFlatRate,
   setLaborFlatRate,
+  includeProductivityBonus,
+  setIncludeProductivityBonus,
   riderOrderEtas,
 }: {
   from: string;
@@ -1275,6 +1277,8 @@ function Fleet({
   setLaborFlatMode: (value: boolean) => void;
   laborFlatRate: number;
   setLaborFlatRate: (value: number) => void;
+  includeProductivityBonus: boolean;
+  setIncludeProductivityBonus: (value: boolean) => void;
   riderOrderEtas: RiderOrderEtaRow[];
 }) {
   const [weeks, setWeeks] = useState([37, 38, 39]),
@@ -1585,7 +1589,9 @@ function Fleet({
     baseLaborCost = isLiveView
       ? laborCost.totalCost
       : totalLaborHours * effectiveRate,
-    fleetBonus = isLiveView ? productivityBonus.totalBonusEUR : 0,
+    fleetBonusEstimated = isLiveView ? productivityBonus.totalBonusEUR : 0,
+    fleetBonus =
+      isLiveView && includeProductivityBonus ? fleetBonusEstimated : 0,
     fleetCost = baseLaborCost + fleetBonus,
     riderOrders = sum(source, (x) => x.orders),
     hasQuadrant = totalLaborHours > 0 || food + amazon + call > 0,
@@ -2105,6 +2111,14 @@ function Fleet({
             />{" "}
             Coste plano (todas las h × Coste/h)
           </label>
+          <label className="labor-flat-check">
+            <input
+              type="checkbox"
+              checked={includeProductivityBonus}
+              onChange={(e) => setIncludeProductivityBonus(e.target.checked)}
+            />{" "}
+            Incluir plus productividad
+          </label>
           <button
             className="btn primary"
             disabled={exportingReport}
@@ -2118,6 +2132,11 @@ function Fleet({
           {laborFlatMode
             ? `Modo plano: ${NUM(totalLaborHours, 1)} h × ${EUR(laborFlatRate)}/h (FOOD + Amazon + call).`
             : `Modo real: contratadas ${EUR(DEFAULT_CONTRACTED_RATE)}/h (con SS) + extras ${EUR(DEFAULT_EXTRA_RATE)}/h · ${NUM(laborCost.contractedHours, 1)} h contratadas · ${NUM(laborCost.extraHours, 1)} h extra.`}
+          {isLiveView
+            ? includeProductivityBonus
+              ? ` Plus incluido: ${EUR(fleetBonusEstimated)}.`
+              : ` Plus estimado (no incluido): ${EUR(fleetBonusEstimated)} · pendiente validar con administración.`
+            : ""}
         </p>
       </Panel>
       <Kpis
@@ -2141,15 +2160,21 @@ function Fleet({
             hasQuadrant ? EUR(fleetCost) : "—",
             laborFlatMode
               ? `Plano ${EUR(laborFlatRate)}/h` +
-                (fleetBonus ? ` + plus ${EUR(fleetBonus)}` : "")
+                (includeProductivityBonus && fleetBonus
+                  ? ` + plus ${EUR(fleetBonus)}`
+                  : "")
               : `Horas ${EUR(baseLaborCost)}` +
-                (fleetBonus ? ` + plus ${EUR(fleetBonus)}` : ""),
+                (includeProductivityBonus && fleetBonus
+                  ? ` + plus ${EUR(fleetBonus)}`
+                  : ""),
           ],
           [
             "Plus productividad",
-            isLiveView && hasQuadrant ? EUR(fleetBonus) : "—",
+            isLiveView && hasQuadrant ? EUR(fleetBonusEstimated) : "—",
             isLiveView
-              ? `Solo ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${EUR(PRODUCTIVITY_BONUS_PER_ORDER)}/ped · ${productivityBonus.qualifyingShifts} turnos`
+              ? includeProductivityBonus
+                ? `Incluido · ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${productivityBonus.qualifyingShifts} turnos`
+                : `Estimado OFF · ped. >${PRODUCTIVITY_BONUS_THRESHOLD} · ${productivityBonus.qualifyingShifts} turnos`
               : "Solo con MySQL real",
           ],
         ]}
@@ -2694,12 +2719,12 @@ function Fleet({
             </span>
             <b>
               {isLiveView
-                ? `${productivityBonus.qualifyingShifts} turnos · ${EUR(fleetBonus)}`
+                ? `${productivityBonus.qualifyingShifts} turnos · ${EUR(fleetBonusEstimated)}${includeProductivityBonus ? "" : " · OFF"}`
                 : "—"}
             </b>
           </div>
           <div className="summaryline">
-            <span>Total flota (horas + plus)</span>
+            <span>Total flota {includeProductivityBonus ? "(horas + plus)" : "(solo horas)"}</span>
             <b>{EUR(fleetCost)}</b>
           </div>
           <div className="summaryline">
@@ -3075,7 +3100,8 @@ function App() {
     }),
     [sharedExpensesLoaded, setSharedExpensesLoaded] = useState(false),
     [laborFlatMode, setLaborFlatMode] = useState(false),
-    [laborFlatRate, setLaborFlatRate] = useState(9);
+    [laborFlatRate, setLaborFlatRate] = useState(9),
+    [includeProductivityBonus, setIncludeProductivityBonus] = useState(false);
   useEffect(() => {
     localStorage.setItem(
       DATE_RANGE_STORAGE_KEY,
@@ -3198,19 +3224,21 @@ function App() {
         );
       }
     }
-    const bonus = computeProductivityBonus(
-      quadrantState.quadrants,
-      liveState.data?.riderOrderEtas ?? [],
-      from,
-      to,
-    );
-    for (const shift of bonus.shifts) {
-      if (!shift.bonusEUR) continue;
-      const week = monday(shift.date);
-      nonFoodIdleByWeek.set(
-        week,
-        (nonFoodIdleByWeek.get(week) ?? 0) + shift.bonusEUR,
+    if (includeProductivityBonus) {
+      const bonus = computeProductivityBonus(
+        quadrantState.quadrants,
+        liveState.data?.riderOrderEtas ?? [],
+        from,
+        to,
       );
+      for (const shift of bonus.shifts) {
+        if (!shift.bonusEUR) continue;
+        const week = monday(shift.date);
+        nonFoodIdleByWeek.set(
+          week,
+          (nonFoodIdleByWeek.get(week) ?? 0) + shift.bonusEUR,
+        );
+      }
     }
     return allocateRiderCostBySlot(
       quadrantState.quadrants,
@@ -3225,6 +3253,7 @@ function App() {
     );
   }, [
     from,
+    includeProductivityBonus,
     laborOptions,
     liveState.data?.riderOrderEtas,
     liveState.data?.storeGoHours,
@@ -3453,6 +3482,8 @@ function App() {
               setLaborFlatMode={setLaborFlatMode}
               laborFlatRate={laborFlatRate}
               setLaborFlatRate={setLaborFlatRate}
+              includeProductivityBonus={includeProductivityBonus}
+              setIncludeProductivityBonus={setIncludeProductivityBonus}
               riderOrderEtas={liveState.data?.riderOrderEtas ?? []}
             />
           ) : page === "quadrants" ? (
