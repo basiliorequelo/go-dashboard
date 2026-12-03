@@ -38,7 +38,7 @@
       "vatMode": "INCLUDED",
       "vatRate": 21,
       "active": true,
-      "validFrom": "2026-01-01"
+      "validFrom": "2025-01-01"
     },
     {
       "id": "default-5",
